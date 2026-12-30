@@ -60,6 +60,61 @@
   line-height: 1.3;
 }
 
+.shelf-speed-bar {
+  margin: 8px auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  background: var(--paper);
+  border: 2px solid var(--wood-light);
+  border-radius: var(--radius-pill);
+}
+
+.shelf-speed-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--wood-dark);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.shelf-speed-btn {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  transition: background 140ms, color 140ms, transform 100ms var(--ease-puni);
+}
+
+.shelf-speed-btn:active {
+  transform: scale(0.95);
+}
+
+.shelf-speed-btn.is-on.is-slow {
+  background: #4e9aa6;
+  color: #ffffff;
+}
+
+.shelf-speed-btn.is-on.is-normal {
+  background: #d8a224;
+  color: #ffffff;
+}
+
+.shelf-speed-btn.is-on.is-fast {
+  background: #d46d63;
+  color: #ffffff;
+}
+
+@media (max-height: 750px) {
+  .toy-card {
+    min-height: 164px;
+    padding: 12px 10px 10px;
+  }
+}
+
 .shelf-grid {
   flex: 1;
   min-height: 0;

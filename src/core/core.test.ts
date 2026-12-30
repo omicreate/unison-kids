@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { SCALE_NOTES } from '../audio/toyAudio'
 import { voiceKey } from '../audio/voiceKey'
 import { allVoiceLines } from '../audio/voiceLines'
-import { createKagoState, putBallInBasket, putInBasket } from '../toys/kago/kagoLogic'
-import { advanceRound, COURSE_SETS, createManekkoState, RHYTHM_PADS, ROUND_SEQUENCES, startPlayPhase, tapRhythmPad } from '../toys/manekko/manekkoLogic'
-import { createOtodamaBalls, pumpLowestAirBall, stepOtodama } from '../toys/otodama/otodamaPhysics'
-import { createOyakoState, stepOyako } from '../toys/oyako/oyakoLogic'
+import { createKagoState, KAGO_TOSS_MS, putBallInBasket, putInBasket } from '../toys/kago/kagoLogic'
+import { advanceRound, COURSE_SETS, createManekkoState, MANEKKO_SPEED_TIMING, RHYTHM_PADS, ROUND_SEQUENCES, startPlayPhase, tapRhythmPad } from '../toys/manekko/manekkoLogic'
+import { createOtodamaBalls, OTODAMA_SPEED_CONFIG, pumpLowestAirBall, stepOtodama } from '../toys/otodama/otodamaPhysics'
+import { createOyakoState, OYAKO_SPEED_CONFIG, stepOyako } from '../toys/oyako/oyakoLogic'
 import { isPalmEdgeTouch } from './balls'
 import { bumpPlayCount, defaultProgress, recordMilestone, STAMP_DEFS, unlockStamp } from './storage'
 
@@ -260,5 +260,23 @@ describe('UNISON KIDS 安全・品質ガバナンス', () => {
     expect(parents).toContain('いろ・かず かごぽん！')
     expect(parents).toContain('おとまね ラリー')
     expect(parents).toContain('ぽんぽん ラリー')
+  })
+
+  it('3段階はやさ設定（初期ゆっくり）が全4箱で単調に調整されている', () => {
+    expect(defaultProgress().playSpeed).toBe('slow')
+
+    expect(MANEKKO_SPEED_TIMING.slow.demoFlightMs).toBeGreaterThanOrEqual(700)
+    expect(MANEKKO_SPEED_TIMING.slow.demoFlightMs).toBeGreaterThan(MANEKKO_SPEED_TIMING.normal.demoFlightMs)
+    expect(MANEKKO_SPEED_TIMING.normal.demoFlightMs).toBeGreaterThan(MANEKKO_SPEED_TIMING.fast.demoFlightMs)
+
+    expect(KAGO_TOSS_MS.slow).toBeGreaterThanOrEqual(500)
+    expect(KAGO_TOSS_MS.slow).toBeGreaterThan(KAGO_TOSS_MS.normal)
+    expect(KAGO_TOSS_MS.normal).toBeGreaterThan(KAGO_TOSS_MS.fast)
+
+    expect(OYAKO_SPEED_CONFIG.slow.baseVy).toBeLessThan(OYAKO_SPEED_CONFIG.normal.baseVy)
+    expect(OYAKO_SPEED_CONFIG.normal.baseVy).toBeLessThan(OYAKO_SPEED_CONFIG.fast.baseVy)
+
+    expect(OTODAMA_SPEED_CONFIG.slow.moveMul).toBeLessThan(OTODAMA_SPEED_CONFIG.normal.moveMul)
+    expect(OTODAMA_SPEED_CONFIG.normal.moveMul).toBeLessThan(OTODAMA_SPEED_CONFIG.fast.moveMul)
   })
 })

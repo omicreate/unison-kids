@@ -212,7 +212,7 @@
   paint-order: stroke fill;
   -webkit-text-stroke: 4px #fffdf8;
   text-shadow: 0 3px 0 rgba(140, 109, 78, 0.22);
-  animation: onoPop 540ms var(--ease-puni) forwards;
+  animation: onoPop 720ms var(--ease-puni) forwards;
 }
 
 .ono-pop.is-accent {
@@ -228,7 +228,7 @@
 
 .edtech-pill {
   margin: 6px 0 0;
-  padding: 3px 10px;
+  padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: rgba(255, 253, 248, 0.78);
   border: 1.5px solid rgba(199, 169, 135, 0.55);
@@ -243,7 +243,18 @@
   flex: none;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.edtech-pill.has-speed {
+  justify-content: space-between;
+}
+
+.edtech-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .edtech-tag {
@@ -259,6 +270,40 @@
 .edtech-text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.edtech-speed-btn {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(140, 109, 78, 0.35);
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  line-height: 1.35;
+  transition: transform 110ms var(--ease-puni), background 140ms;
+}
+
+.edtech-speed-btn:active {
+  transform: scale(0.94);
+}
+
+.edtech-speed-btn.is-slow {
+  background: #e1f1f3;
+  border-color: #7eb8c1;
+  color: #2f5c63;
+}
+
+.edtech-speed-btn.is-normal {
+  background: #fff3c0;
+  border-color: #dfa929;
+  color: #6b4f10;
+}
+
+.edtech-speed-btn.is-fast {
+  background: #fde2df;
+  border-color: #e49c94;
+  color: #7c3831;
 }
 
 .finger-slide-x {

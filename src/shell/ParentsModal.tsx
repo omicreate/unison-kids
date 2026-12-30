@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { SoundMode } from '../audio/toyAudio'
-import type { KidsProgress } from '../core/storage'
+import { PLAY_SPEED_LABELS, PLAY_SPEED_ORDER } from '../core/storage'
+import type { KidsProgress, PlaySpeed } from '../core/storage'
 import './parents.css'
 
 interface Props {
   progress: KidsProgress
   onClose: () => void
   onChangeSound: (mode: SoundMode) => void
+  onChangeSpeed: (speed: PlaySpeed) => void
   onChangeBedtime: (min: 0 | 5 | 10 | 15) => void
   onPreviewBedtime: () => void
   onReset: () => void
@@ -26,7 +28,7 @@ const BEDTIME_OPTS: { value: 0 | 5 | 10 | 15; label: string }[] = [
 ]
 
 /** おうちのかた向け設定＆成長きろく帳（ParentGate 通過後のみ表示・外部リンクなし） */
-export function ParentsModal({ progress, onClose, onChangeSound, onChangeBedtime, onPreviewBedtime, onReset }: Props) {
+export function ParentsModal({ progress, onClose, onChangeSound, onChangeSpeed, onChangeBedtime, onPreviewBedtime, onReset }: Props) {
   const [confirmReset, setConfirmReset] = useState(false)
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="おうちのかたへ">
@@ -66,6 +68,25 @@ export function ParentsModal({ progress, onClose, onChangeSound, onChangeBedtime
               <span>声かけ：「地面で『トン！』って弾んだら『パーン！』だよ。声に合わせてみよう！」</span>
             </article>
           </div>
+        </section>
+
+        <section className="par-block">
+          <h3>うごきの はやさ（年齢にあわせて）</h3>
+          <div className="par-seg">
+            {PLAY_SPEED_ORDER.map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                className={progress.playSpeed === sp ? 'is-on' : ''}
+                onClick={() => onChangeSpeed(sp)}
+              >
+                {PLAY_SPEED_LABELS[sp]}
+              </button>
+            ))}
+          </div>
+          <p className="par-small" style={{ marginTop: '6px' }}>
+            小さいお子さまがボールを目で追えるよう、はじめは「ゆっくり（1〜3さい向け）」になっています。
+          </p>
         </section>
 
         <section className="par-block">

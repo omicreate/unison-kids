@@ -12,30 +12,33 @@ import {
   unlockToyAudio,
 } from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
+import type { PlaySpeed } from '../../core/storage'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { StarIcon } from '../../ui/Icons'
 import { EdTechBadge, FingerGuideSvg, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { SoftRacketSvg, SpringNetSvg } from '../../ui/SoftTennisArt'
-import { createOyakoState, stepOyako } from './oyakoLogic'
+import { createOyakoState, OYAKO_SPEED_CONFIG, stepOyako } from './oyakoLogic'
 import type { OyakoMode, OyakoState } from './oyakoLogic'
 import './oyako.css'
 
 interface Props {
+  speed: PlaySpeed
+  onCycleSpeed: () => void
   onExit: () => void
   onUnlockStamp: (id: 'oyako_first' | 'oyako_five' | 'oyako_ten') => void
   onMilestone: (id: string, title: string) => void
 }
 
 /** 3〜6さい×おやこ「ぽんぽん ラリー」— 初期ひとりで即ラリー・4色ボール進化・★5キラキラ・トン→パーン！タイミング輪 */
-export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
+export function OyakoToy({ speed, onCycleSpeed, onExit, onUnlockStamp, onMilestone }: Props) {
   const [mode, setMode] = useState<OyakoMode>('solo')
-  const [snap, setSnap] = useState<OyakoState>(() => createOyakoState('solo', 0))
+  const [snap, setSnap] = useState<OyakoState>(() => createOyakoState('solo', 0, speed))
   const [starPop, setStarPop] = useState(false)
   const [starFever, setStarFever] = useState(false)
   const [touched, setTouched] = useState(false)
   const [trail, setTrail] = useState<{ x: number; y: number }[]>([])
-  const stateRef = useRef<OyakoState>(createOyakoState('solo', 0))
+  const stateRef = useRef<OyakoState>(createOyakoState('solo', 0, speed))
   const courtRef = useRef<HTMLDivElement | null>(null)
   const hitOnceRef = useRef(false)
   const topTargetRef = useRef(0.5)
@@ -46,6 +49,16 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   useEffect(() => {
     playVoice('oyakoStart')
   }, [])
+
+  useEffect(() => {
+    const cur = stateRef.current
+    const cfg = OYAKO_SPEED_CONFIG[speed]
+    stateRef.current = {
+      ...cur,
+      speed,
+      vy: (Math.sign(cur.vy) || 1) * cfg.baseVy,
+    }
+  }, [speed])
 
   useEffect(() => {
     let raf = 0
@@ -138,7 +151,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     topTargetRef.current = 0.5
     bottomTargetRef.current = 0.5
     pointerSidesRef.current.clear()
-    const fresh = createOyakoState(nextMode, stateRef.current.best)
+    const fresh = createOyakoState(nextMode, stateRef.current.best, speed)
     stateRef.current = fresh
     setSnap(fresh)
   }
@@ -188,7 +201,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const aimX = Math.max(0.16, Math.min(0.84, snap.ballX + snap.vx * aimT))
   const bottomTakeBack = snap.vy > 0 && snap.ballY > 0.55 ? -10 : 0
   const topTakeBack = snap.vy < 0 && snap.ballY < 0.45 ? -10 : 0
-  const timingRatio = snap.bounceCue > 0 ? snap.bounceCue / 0.38 : 0
+  const timingRatio = snap.bounceCue > 0 ? snap.bounceCue / OYAKO_SPEED_CONFIG[snap.speed].bounceCueSec : 0
 
   return (
     <main className="toy-screen oyako-screen">
@@ -205,7 +218,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         <span className={`toy-pill-badge ${starFever ? 'is-star-fever' : ''}`}>★{snap.stars}</span>
       </header>
 
-      <EdTechBadge text="落下予測・1バウンド「トン→パーン！」の空間ラリー" />
+      <EdTechBadge text="落下予測・1バウンド「トン→パーン！」" speed={speed} onCycleSpeed={onCycleSpeed} />
 
       <section
         className="oyako-court omni-surface"

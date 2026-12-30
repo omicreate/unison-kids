@@ -88,10 +88,10 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
 
-  // 5. おとまね ラリー ネット越しコーチ実演
+  // 5. おとまね ラリー ネット越しコーチ実演（ゆっくり760ms飛球の途中）
   await page.getByRole('button', { name: /おとまね ラリー/ }).click()
-  await page.waitForTimeout(680)
-  await take('5. おとまねラリー（5コース記憶返球）')
+  await page.waitForTimeout(920)
+  await take('5. おとまねラリー（ゆっくり飛球）')
   await page.waitForTimeout(700)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)

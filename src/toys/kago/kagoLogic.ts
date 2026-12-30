@@ -1,6 +1,14 @@
 // いろ・かず かごぽん！ の純粋ロジック（2いろ / 3いろ / おつかい指定数・数くらべ勝者保証・キャスターカゴ）
+import type { PlaySpeed } from '../../core/storage'
+
 export type BasketColor = 'white' | 'yellow' | 'coral'
 export type KagoStage = 1 | 2 | 3
+
+export const KAGO_TOSS_MS: Record<PlaySpeed, number> = {
+  slow: 540,
+  normal: 400,
+  fast: 280,
+}
 
 export interface KagoBall {
   id: number

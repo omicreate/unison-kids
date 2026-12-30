@@ -1,5 +1,24 @@
-// おやこで ころころ ラリー の純粋ロジック（勝敗ゼロ・放物線Z高さ・1バウンド輪・ドレミほしリング・スイートスポット）
+// ぽんぽん ラリー の純粋ロジック（勝敗ゼロ・放物線Z高さ・1バウンド輪・ドレミほしリング・スイートスポット）
+import type { PlaySpeed } from '../../core/storage'
+
 export type OyakoMode = 'coop' | 'solo'
+
+export interface OyakoSpeedConfig {
+  baseVy: number
+  maxBonusVy: number
+  rampPerHit: number
+  maxVx: number
+  hitRange: number
+  assistRate: number
+  bounceCueSec: number
+  resetVy: number
+}
+
+export const OYAKO_SPEED_CONFIG: Record<PlaySpeed, OyakoSpeedConfig> = {
+  slow: { baseVy: 0.155, maxBonusVy: 0.02, rampPerHit: 0.002, maxVx: 0.12, hitRange: 0.27, assistRate: 2.3, bounceCueSec: 0.56, resetVy: 0.15 },
+  normal: { baseVy: 0.21, maxBonusVy: 0.045, rampPerHit: 0.005, maxVx: 0.17, hitRange: 0.24, assistRate: 1.8, bounceCueSec: 0.42, resetVy: 0.2 },
+  fast: { baseVy: 0.28, maxBonusVy: 0.07, rampPerHit: 0.008, maxVx: 0.22, hitRange: 0.21, assistRate: 1.2, bounceCueSec: 0.32, resetVy: 0.26 },
+}
 
 export interface BounceRing {
   id: number
@@ -16,6 +35,7 @@ export interface StarTarget {
 
 export interface OyakoState {
   mode: OyakoMode
+  speed: PlaySpeed
   count: number
   best: number
   stars: number
@@ -44,9 +64,11 @@ export interface OyakoState {
   bounceCue: number
 }
 
-export function createOyakoState(mode: OyakoMode = 'solo', best = 0): OyakoState {
+export function createOyakoState(mode: OyakoMode = 'solo', best = 0, speed: PlaySpeed = 'slow'): OyakoState {
+  const cfg = OYAKO_SPEED_CONFIG[speed]
   return {
     mode,
+    speed,
     count: 0,
     best,
     stars: 0,
@@ -54,8 +76,8 @@ export function createOyakoState(mode: OyakoMode = 'solo', best = 0): OyakoState
     ballX: 0.5,
     ballY: 0.34,
     ballZ: 0.55,
-    vx: 0.1,
-    vy: 0.24,
+    vx: 0.065,
+    vy: cfg.baseVy,
     turn: 'bottom',
     celebrate: null,
     celebrateTimer: 0,
@@ -84,6 +106,7 @@ export interface OyakoStepEvent {
 
 export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState; events: OyakoStepEvent[] } {
   const dt = Math.min(0.05, Math.max(0, dtSec))
+  const cfg = OYAKO_SPEED_CONFIG[state.speed]
   const events: OyakoStepEvent[] = []
   const s: OyakoState = {
     ...state,
@@ -117,10 +140,10 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
   }
 
   // やさしい誘導アシスト：受け手のラケットがある程度近ければほんのり寄せてあげる
-  if (s.vy > 0 && s.ballY > 0.56 && Math.abs(s.ballX - s.bottomX) < 0.26) {
-    s.ballX += (s.bottomX - s.ballX) * Math.min(1, dt * 1.8)
-  } else if (s.mode === 'coop' && s.vy < 0 && s.ballY < 0.44 && Math.abs(s.ballX - s.topX) < 0.26) {
-    s.ballX += (s.topX - s.ballX) * Math.min(1, dt * 1.8)
+  if (s.vy > 0 && s.ballY > 0.56 && Math.abs(s.ballX - s.bottomX) < cfg.hitRange + 0.02) {
+    s.ballX += (s.bottomX - s.ballX) * Math.min(1, dt * cfg.assistRate)
+  } else if (s.mode === 'coop' && s.vy < 0 && s.ballY < 0.44 && Math.abs(s.ballX - s.topX) < cfg.hitRange + 0.02) {
+    s.ballX += (s.topX - s.ballX) * Math.min(1, dt * cfg.assistRate)
   }
 
   const prevY = s.ballY
@@ -145,7 +168,7 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
   // 1バウンドチョーク輪（ballZ=0 と同一地点 0.72 / 0.28 で発火）
   if ((prevY < 0.72 && s.ballY >= 0.72 && s.vy > 0) || (prevY > 0.28 && s.ballY <= 0.28 && s.vy < 0)) {
     s.ringSeq += 1
-    s.bounceCue = 0.38
+    s.bounceCue = cfg.bounceCueSec
     s.bounceRings = [...s.bounceRings, { id: s.ringSeq, x: s.ballX, y: s.vy > 0 ? 0.72 : 0.28, age: 0 }]
     events.push({ type: 'court_bounce' })
   }
@@ -172,16 +195,16 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
     s.vx = -Math.abs(s.vx)
   }
 
-  const speed = 0.24 + Math.min(0.07, s.count * 0.007)
+  const speed = cfg.baseVy + Math.min(cfg.maxBonusVy, s.count * cfg.rampPerHit)
 
   // こども側（下）のラケット接触
   if (s.vy > 0 && s.ballY >= 0.8 && s.ballY <= 0.91) {
-    const hitRange = 0.24
+    const hitRange = cfg.hitRange
     if (Math.abs(s.ballX - s.bottomX) <= hitRange) {
       const nice = s.bottomBoost > 0 || Math.abs(s.ballX - s.bottomX) < 0.055
       s.ballY = 0.8
       s.vy = -speed
-      s.vx = Math.max(-0.2, Math.min(0.2, (s.ballX - s.bottomX) * 0.72 + (Math.random() - 0.5) * 0.05))
+      s.vx = Math.max(-cfg.maxVx, Math.min(cfg.maxVx, (s.ballX - s.bottomX) * 0.56 + (Math.random() - 0.5) * 0.04))
       s.turn = 'top'
       s.count += 1
       s.best = Math.max(s.best, s.count)
@@ -208,12 +231,12 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
 
   // おうちの人側（上）のラケット接触
   if (s.vy < 0 && s.ballY <= 0.2 && s.ballY >= 0.09) {
-    const hitRange = s.mode === 'solo' ? 0.38 : 0.24
+    const hitRange = s.mode === 'solo' ? 0.38 : cfg.hitRange
     if (Math.abs(s.ballX - s.topX) <= hitRange) {
       const nice = s.mode === 'coop' && (s.topBoost > 0 || Math.abs(s.ballX - s.topX) < 0.055)
       s.ballY = 0.2
       s.vy = speed
-      s.vx = Math.max(-0.2, Math.min(0.2, (s.ballX - s.topX) * 0.72 + (Math.random() - 0.5) * 0.05))
+      s.vx = Math.max(-cfg.maxVx, Math.min(cfg.maxVx, (s.ballX - s.topX) * 0.56 + (Math.random() - 0.5) * 0.04))
       s.turn = 'bottom'
       s.count += 1
       s.best = Math.max(s.best, s.count)
@@ -239,8 +262,8 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
     s.ballX = 0.5
     s.ballY = 0.36
     s.ballZ = 0.55
-    s.vx = (Math.random() > 0.5 ? 1 : -1) * 0.09
-    s.vy = 0.23
+    s.vx = (Math.random() > 0.5 ? 1 : -1) * Math.min(0.08, cfg.maxVx * 0.65)
+    s.vy = cfg.resetVy
     s.turn = 'bottom'
     s.celebrate = 'miss'
     s.celebrateTimer = 1.0

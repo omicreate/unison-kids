@@ -11,16 +11,19 @@ import {
 } from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { BALL_PALETTES } from '../../core/balls'
+import type { PlaySpeed } from '../../core/storage'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { StarIcon } from '../../ui/Icons'
 import { EdTechBadge, FingerGuideSvg, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { RollingBasketSvg } from '../../ui/SoftTennisArt'
-import { createKagoState, KAGO_TOTAL, putBallInBasket } from './kagoLogic'
+import { createKagoState, KAGO_TOSS_MS, KAGO_TOTAL, putBallInBasket } from './kagoLogic'
 import type { BasketColor, KagoBall, KagoStage } from './kagoLogic'
 import './kago.css'
 
 interface Props {
+  speed: PlaySpeed
+  onCycleSpeed: () => void
   onExit: () => void
   onUnlockStamp: (id: 'kago_first' | 'kago_five' | 'kago_ten') => void
   onMilestone: (id: string, title: string) => void
@@ -53,7 +56,8 @@ const BASKET_LABEL: Record<BasketColor, string> = {
 }
 
 /** 2歳〜「いろ・かず かごぽん！」— 5＋5フレーム強調・おつかい指定数・色別せいくらべタワー */
-export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
+export function KagoToy({ speed, onCycleSpeed, onExit, onUnlockStamp, onMilestone }: Props) {
+  const tossMs = KAGO_TOSS_MS[speed]
   const [stage, setStage] = useState<KagoStage>(1)
   const [seed, setSeed] = useState(1)
   const [state, setState] = useState(() => createKagoState(1, 1))
@@ -128,7 +132,7 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       playBasketKoron(count)
       pop(toX, 74, count === 5 ? '5こ ぴったり！' : 'コロン♪', count === 5 || count === 10)
       setFlying(null)
-    }, 250)
+    }, Math.max(120, tossMs - 10))
     window.setTimeout(() => setJiggleBasket(null), 460)
 
     setFlashMsg(`${count}こめ！`)
@@ -236,7 +240,7 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         </span>
       </header>
 
-      <EdTechBadge text="分類・「5のまとまり」・色別タワーで数くらべ" />
+      <EdTechBadge text="色わけ・「5のまとまり」・数くらべ" speed={speed} onCycleSpeed={onCycleSpeed} />
 
       {/* モンテッソーリ式 5＋5 木の10フレーム */}
       <section
@@ -325,6 +329,7 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                   ['--fy' as string]: `${flying.fromY}%`,
                   ['--tx' as string]: `${flying.toX}%`,
                   ['--ty' as string]: `${flying.toY}%`,
+                  ['--kago-dur' as string]: `${tossMs}ms`,
                 }}
                 aria-hidden="true"
               >

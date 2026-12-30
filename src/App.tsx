@@ -6,11 +6,12 @@ import {
   bumpPlayCount,
   defaultProgress,
   loadProgress,
+  nextPlaySpeed,
   recordMilestone,
   saveProgress,
   unlockStamp,
 } from './core/storage'
-import type { KidsProgress, StampId, ToyId } from './core/storage'
+import type { KidsProgress, PlaySpeed, StampId, ToyId } from './core/storage'
 import { useBedtimeTimer } from './core/useBedtime'
 import { BedtimeOverlay } from './shell/BedtimeOverlay'
 import { ParentsModal } from './shell/ParentsModal'
@@ -86,6 +87,15 @@ export function App() {
     })
   }
 
+  const handleChangeSpeed = useCallback((playSpeed: PlaySpeed) => {
+    setProgress((prev) => ({ ...prev, playSpeed }))
+  }, [])
+
+  const cycleSpeed = useCallback(() => {
+    unlockToyAudio()
+    setProgress((prev) => ({ ...prev, playSpeed: nextPlaySpeed(prev.playSpeed) }))
+  }, [])
+
   const handleBedtimeTucked = () => {
     handleUnlockStamp('bedtime_sleep')
     handleMilestone('bedtime_sleep', 'おふとんを かけて おやすみした日')
@@ -97,6 +107,7 @@ export function App() {
         <Shelf
           unlockedStamps={progress.stamps}
           soundMode={progress.soundMode}
+          playSpeed={progress.playSpeed}
           onOpenToy={openToy}
           onOpenStamps={() => {
             unlockToyAudio()
@@ -104,19 +115,44 @@ export function App() {
           }}
           onOpenParents={() => setShowGate(true)}
           onCycleSound={cycleSound}
+          onChangeSpeed={handleChangeSpeed}
         />
       )}
       {view === 'otodama' && (
-        <OtodamaToy onExit={backToShelf} onUnlockStamp={handleUnlockStamp} onMilestone={handleMilestone} />
+        <OtodamaToy
+          speed={progress.playSpeed}
+          onCycleSpeed={cycleSpeed}
+          onExit={backToShelf}
+          onUnlockStamp={handleUnlockStamp}
+          onMilestone={handleMilestone}
+        />
       )}
       {view === 'kago' && (
-        <KagoToy onExit={backToShelf} onUnlockStamp={handleUnlockStamp} onMilestone={handleMilestone} />
+        <KagoToy
+          speed={progress.playSpeed}
+          onCycleSpeed={cycleSpeed}
+          onExit={backToShelf}
+          onUnlockStamp={handleUnlockStamp}
+          onMilestone={handleMilestone}
+        />
       )}
       {view === 'manekko' && (
-        <ManekkoToy onExit={backToShelf} onUnlockStamp={handleUnlockStamp} onMilestone={handleMilestone} />
+        <ManekkoToy
+          speed={progress.playSpeed}
+          onCycleSpeed={cycleSpeed}
+          onExit={backToShelf}
+          onUnlockStamp={handleUnlockStamp}
+          onMilestone={handleMilestone}
+        />
       )}
       {view === 'oyako' && (
-        <OyakoToy onExit={backToShelf} onUnlockStamp={handleUnlockStamp} onMilestone={handleMilestone} />
+        <OyakoToy
+          speed={progress.playSpeed}
+          onCycleSpeed={cycleSpeed}
+          onExit={backToShelf}
+          onUnlockStamp={handleUnlockStamp}
+          onMilestone={handleMilestone}
+        />
       )}
       {view === 'stamps' && <StampBook unlocked={progress.stamps} onBack={backToShelf} />}
 
@@ -160,6 +196,7 @@ export function App() {
           progress={progress}
           onClose={() => setShowParents(false)}
           onChangeSound={(soundMode) => setProgress((p) => ({ ...p, soundMode }))}
+          onChangeSpeed={handleChangeSpeed}
           onChangeBedtime={(bedtimeMinutes) => setProgress((p) => ({ ...p, bedtimeMinutes }))}
           onPreviewBedtime={() => {
             setShowParents(false)

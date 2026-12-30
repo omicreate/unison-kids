@@ -18,6 +18,10 @@ test('棚→4つのおもちゃ(歌ガイド・D&D・返球・ほしリング)�
 
   await page.goto('./')
   await expect(page.getByText('きょうは どの おもちゃで あそぶ？')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'ゆっくり' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'ふつう' }).click()
+  await expect(page.getByRole('button', { name: 'ふつう' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'ゆっくり' }).click()
   await assertNoOverflow(page, 'shelf')
 
   // 1) ぷにぷに おとだま（8音木琴＋おうたガイド＋くうきいれ）

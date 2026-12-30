@@ -1,5 +1,19 @@
 // ぷにぷに おとだま コート の60fps物理エンジン（音高×大きさ勾配・ぺこぺこ低反発・衝突・ネット揺れ）
 import type { BallColor, BallMood } from '../../core/balls'
+import type { PlaySpeed } from '../../core/storage'
+
+export interface OtodamaSpeedConfig {
+  moveMul: number
+  maxFlick: number
+  hopVy: number
+  tapNudge: number
+}
+
+export const OTODAMA_SPEED_CONFIG: Record<PlaySpeed, OtodamaSpeedConfig> = {
+  slow: { moveMul: 0.68, maxFlick: 36, hopVy: -14, tapNudge: 16 },
+  normal: { moveMul: 0.88, maxFlick: 52, hopVy: -18, tapNudge: 22 },
+  fast: { moveMul: 1.08, maxFlick: 72, hopVy: -22, tapNudge: 28 },
+}
 
 export interface PhysicsBall {
   id: number
@@ -48,8 +62,10 @@ export function createOtodamaBalls(): PhysicsBall[] {
 export function stepOtodama(
   balls: PhysicsBall[],
   dtSec: number,
+  speed: PlaySpeed = 'slow',
 ): { balls: PhysicsBall[]; events: OtodamaEvent[]; netImpulse: number } {
   const dt = Math.min(0.05, Math.max(0, dtSec))
+  const cfg = OTODAMA_SPEED_CONFIG[speed]
   const events: OtodamaEvent[] = []
   let netImpulse = 0
   const next = balls.map((b) => ({ ...b }))
@@ -63,8 +79,8 @@ export function stepOtodama(
 
     const isFlat = b.air < 0.76
     const prevY = b.y
-    b.x += b.vx * dt
-    b.y += b.vy * dt
+    b.x += b.vx * dt * cfg.moveMul
+    b.y += b.vy * dt * cfg.moveMul
     // 空気の抜けた球はすぐ転がり止まる（因果律の明確な体感差）
     const damp = Math.pow(isFlat ? 0.28 : 0.56, dt)
     b.vx *= damp

@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
+import { PLAY_SPEED_LABELS } from '../core/storage'
+import type { PlaySpeed } from '../core/storage'
 import { StarIcon } from './Icons'
 
 export interface PopItem {
@@ -10,7 +12,7 @@ export interface PopItem {
   tilt: number
 }
 
-/** 音オフでも手触りとリズムが届く絵本風オノマトペ（最大3件・540ms自動消去） */
+/** 音オフでも手触りとリズムが届く絵本風オノマトペ（最大3件・720ms自動消去） */
 export function usePopBursts() {
   const [pops, setPops] = useState<PopItem[]>([])
   const seqRef = useRef(0)
@@ -21,7 +23,7 @@ export function usePopBursts() {
     setPops((prev) => [...prev.slice(-2), { id, x, y, text, accent, tilt }])
     window.setTimeout(() => {
       setPops((prev) => prev.filter((item) => item.id !== id))
-    }, 540)
+    }, 720)
   }, [])
 
   return { pops, pop }
@@ -71,12 +73,32 @@ export function FingerGuideSvg({ size = 40, className }: { size?: number; classN
   )
 }
 
-/** 見守る大人に3秒で意図が伝わる控えめ1行知育バッジ */
-export function EdTechBadge({ text }: { text: string }) {
+/** 見守る大人に3秒で意図が伝わる控えめ1行知育バッジ（右端ではやさ切替可） */
+export function EdTechBadge({
+  text,
+  speed,
+  onCycleSpeed,
+}: {
+  text: string
+  speed?: PlaySpeed
+  onCycleSpeed?: () => void
+}) {
   return (
-    <p className="edtech-pill" aria-label={`そだつ力：${text}`}>
-      <span className="edtech-tag">そだつ力</span>
-      <span className="edtech-text">{text}</span>
-    </p>
+    <div className={`edtech-pill ${speed ? 'has-speed' : ''}`} aria-label={`そだつ力：${text}`}>
+      <span className="edtech-left">
+        <span className="edtech-tag">そだつ力</span>
+        <span className="edtech-text">{text}</span>
+      </span>
+      {speed && onCycleSpeed && (
+        <button
+          type="button"
+          className={`edtech-speed-btn is-${speed}`}
+          onClick={onCycleSpeed}
+          aria-label={`はやさ：${PLAY_SPEED_LABELS[speed]}`}
+        >
+          {PLAY_SPEED_LABELS[speed]}
+        </button>
+      )}
+    </div>
   )
 }

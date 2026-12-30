@@ -1,5 +1,22 @@
-// まねっこ リズム ラリー の純粋ロジック（4ラウンド・まちがえてもヒントが光るエラーレス設計）
+// おとまね ラリー の純粋ロジック（4ラウンド・まちがえてもヒントが光るエラーレス設計）
 import type { BallColor } from '../../core/balls'
+import type { PlaySpeed } from '../../core/storage'
+
+export interface ManekkoTiming {
+  startDelayMs: number
+  backswingMs: number
+  demoFlightMs: number
+  padLitMs: number
+  stepMs: number
+  returnFlightMs: number
+  roundAdvanceMs: number
+}
+
+export const MANEKKO_SPEED_TIMING: Record<PlaySpeed, ManekkoTiming> = {
+  slow: { startDelayMs: 460, backswingMs: 240, demoFlightMs: 760, padLitMs: 580, stepMs: 1680, returnFlightMs: 640, roundAdvanceMs: 1350 },
+  normal: { startDelayMs: 440, backswingMs: 190, demoFlightMs: 540, padLitMs: 440, stepMs: 1260, returnFlightMs: 460, roundAdvanceMs: 1150 },
+  fast: { startDelayMs: 380, backswingMs: 140, demoFlightMs: 360, padLitMs: 320, stepMs: 900, returnFlightMs: 320, roundAdvanceMs: 950 },
+}
 
 export interface RhythmPad {
   id: number

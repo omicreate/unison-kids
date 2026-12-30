@@ -1,8 +1,8 @@
 import { unlockToyAudio } from '../audio/toyAudio'
 import type { SoundMode } from '../audio/toyAudio'
 import { playVoice } from '../audio/voice'
-import type { StampId, ToyId } from '../core/storage'
-import { STAMP_DEFS } from '../core/storage'
+import type { PlaySpeed, StampId, ToyId } from '../core/storage'
+import { PLAY_SPEED_LABELS, PLAY_SPEED_ORDER, STAMP_DEFS } from '../core/storage'
 import { BookIcon, GearParentIcon, SoundModeIcon, UnisonKidsLogo } from '../ui/Icons'
 import { SoftBallSvg } from '../ui/SoftBallSvg'
 import { SoftRacketSvg } from '../ui/SoftTennisArt'
@@ -11,10 +11,12 @@ import './shelf.css'
 interface Props {
   unlockedStamps: StampId[]
   soundMode: SoundMode
+  playSpeed: PlaySpeed
   onOpenToy: (toy: ToyId) => void
   onOpenStamps: () => void
   onOpenParents: () => void
   onCycleSound: () => void
+  onChangeSpeed: (speed: PlaySpeed) => void
 }
 
 const SOUND_LABELS: Record<SoundMode, string> = {
@@ -41,7 +43,7 @@ function StampDots({ ids, unlocked }: { ids: StampId[]; unlocked: StampId[] }) {
 }
 
 /** 1〜6さいのおもちゃ箱の棚（広告ゼロ・外部リンクゼロ・4つのミニジオラマで遊びが0.5秒で伝わる） */
-export function Shelf({ unlockedStamps, soundMode, onOpenToy, onOpenStamps, onOpenParents, onCycleSound }: Props) {
+export function Shelf({ unlockedStamps, soundMode, playSpeed, onOpenToy, onOpenStamps, onOpenParents, onCycleSound, onChangeSpeed }: Props) {
   return (
     <main className="toy-screen shelf-screen">
       <header className="shelf-header">
@@ -81,6 +83,23 @@ export function Shelf({ unlockedStamps, soundMode, onOpenToy, onOpenStamps, onOp
       <section className="shelf-hero" aria-label="ようこそ">
         <p className="shelf-sub">1〜6さい・広告ゼロ・オフライン知育</p>
         <h1 className="shelf-title">きょうは どの おもちゃで あそぶ？</h1>
+        <div className="shelf-speed-bar" role="group" aria-label="うごきの はやさ">
+          <span className="shelf-speed-label">はやさ</span>
+          {PLAY_SPEED_ORDER.map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              className={`shelf-speed-btn is-${sp} ${playSpeed === sp ? 'is-on' : ''}`}
+              aria-pressed={playSpeed === sp}
+              onClick={() => {
+                unlockToyAudio()
+                onChangeSpeed(sp)
+              }}
+            >
+              {PLAY_SPEED_LABELS[sp]}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="shelf-grid" aria-label="おもちゃの 4つのはこ">

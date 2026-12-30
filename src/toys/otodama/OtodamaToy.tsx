@@ -14,16 +14,19 @@ import {
 } from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { BALL_PALETTES, isPalmEdgeTouch } from '../../core/balls'
+import type { PlaySpeed } from '../../core/storage'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { PumpSvg, StarIcon } from '../../ui/Icons'
 import { EdTechBadge, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { SpringNetSvg } from '../../ui/SoftTennisArt'
-import { createOtodamaBalls, pumpLowestAirBall, stepOtodama } from './otodamaPhysics'
+import { createOtodamaBalls, OTODAMA_SPEED_CONFIG, pumpLowestAirBall, stepOtodama } from './otodamaPhysics'
 import type { PhysicsBall } from './otodamaPhysics'
 import './otodama.css'
 
 interface Props {
+  speed: PlaySpeed
+  onCycleSpeed: () => void
   onExit: () => void
   onUnlockStamp: (id: 'otodama_touch' | 'otodama_pump') => void
   onMilestone: (id: string, title: string) => void
@@ -61,7 +64,9 @@ const RING_SPOTS: [number, number][] = [
 ]
 
 /** 1歳〜「ぷにぷに おとだま」— 音高×大きさ・空気圧の物理因果・ネット越えハーモニー・8音なぞり木琴 */
-export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
+export function OtodamaToy({ speed, onCycleSpeed, onExit, onUnlockStamp, onMilestone }: Props) {
+  const speedRef = useRef<PlaySpeed>(speed)
+  speedRef.current = speed
   const [balls, setBalls] = useState<PhysicsBall[]>(() => createOtodamaBalls())
   const [netWave, setNetWave] = useState(0)
   const [ripples, setRipples] = useState<Ripple[]>([])
@@ -161,7 +166,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       pop(hit.x, hit.y - 8, SCALE_NOTES[noteIndex].shortLabel)
       ballsRef.current = ballsRef.current.map((b) =>
         b.note === noteIndex
-          ? { ...b, vy: b.air < 0.76 ? -5 : -20, mood: 'pop', squishTimer: 0.32 }
+          ? { ...b, vy: b.air < 0.76 ? -4 : OTODAMA_SPEED_CONFIG[speedRef.current].hopVy, mood: 'pop', squishTimer: 0.32 }
           : b,
       )
       setBalls(ballsRef.current)
@@ -203,7 +208,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         raf = requestAnimationFrame(loop)
         return
       }
-      const res = stepOtodama(ballsRef.current, dt)
+      const res = stepOtodama(ballsRef.current, dt, speedRef.current)
       ballsRef.current = res.balls
       netWaveRef.current = (netWaveRef.current + res.netImpulse * 0.9) * Math.pow(0.03, Math.min(0.05, dt))
 
@@ -319,8 +324,9 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     const pos = toPct(e.clientX, e.clientY)
     const now = performance.now()
     const dt = Math.max(0.012, (now - d.lastT) / 1000)
-    const vx = Math.max(-75, Math.min(75, (pos.x - d.lastX) / dt))
-    const vy = Math.max(-75, Math.min(75, (pos.y - d.lastY) / dt))
+    const maxFlick = OTODAMA_SPEED_CONFIG[speedRef.current].maxFlick
+    const vx = Math.max(-maxFlick, Math.min(maxFlick, (pos.x - d.lastX) / dt))
+    const vy = Math.max(-maxFlick, Math.min(maxFlick, (pos.y - d.lastY) / dt))
     d.lastX = pos.x
     d.lastY = pos.y
     d.lastT = now
@@ -337,11 +343,12 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     ballsRef.current = ballsRef.current.map((b) => {
       if (b.id !== d.ballId) return b
       const mult = b.air < 0.76 ? 0.35 : 1
+      const nudge = OTODAMA_SPEED_CONFIG[speedRef.current].tapNudge
       return {
         ...b,
         dragging: false,
-        vx: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 28 : b.vx) * mult,
-        vy: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 26 : b.vy) * mult,
+        vx: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * nudge : b.vx) * mult,
+        vy: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * nudge : b.vy) * mult,
       }
     })
   }
@@ -392,7 +399,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         </span>
       </header>
 
-      <EdTechBadge text="音の高低と大きさ・空気ではずみが変わる発見" />
+      <EdTechBadge text="音の高低と大きさ・空気とはずみ" speed={speed} onCycleSpeed={onCycleSpeed} />
 
       <section
         className="otodama-xylophone"

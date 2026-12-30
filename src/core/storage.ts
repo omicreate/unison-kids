@@ -1,6 +1,18 @@
 import type { SoundMode } from '../audio/toyAudio'
 
 export type ToyId = 'otodama' | 'kago' | 'manekko' | 'oyako'
+export type PlaySpeed = 'slow' | 'normal' | 'fast'
+
+export const PLAY_SPEED_ORDER: PlaySpeed[] = ['slow', 'normal', 'fast']
+export const PLAY_SPEED_LABELS: Record<PlaySpeed, string> = {
+  slow: 'ゆっくり',
+  normal: 'ふつう',
+  fast: 'はやい',
+}
+
+export function nextPlaySpeed(cur: PlaySpeed): PlaySpeed {
+  return PLAY_SPEED_ORDER[(PLAY_SPEED_ORDER.indexOf(cur) + 1) % PLAY_SPEED_ORDER.length]
+}
 
 export type StampId =
   | 'welcome_ball'
@@ -47,6 +59,7 @@ export interface MilestoneEntry {
 
 export interface KidsProgress {
   soundMode: SoundMode
+  playSpeed: PlaySpeed
   bedtimeMinutes: 0 | 5 | 10 | 15
   stamps: StampId[]
   milestones: MilestoneEntry[]
@@ -65,6 +78,7 @@ export function todayStamp(d = new Date()): string {
 export function defaultProgress(): KidsProgress {
   return {
     soundMode: 'voice_and_sound',
+    playSpeed: 'slow',
     bedtimeMinutes: 10,
     stamps: ['welcome_ball'],
     milestones: [],
@@ -81,6 +95,7 @@ export function loadProgress(): KidsProgress {
     const base = defaultProgress()
     return {
       soundMode: parsed.soundMode === 'sound_only' || parsed.soundMode === 'silent' ? parsed.soundMode : 'voice_and_sound',
+      playSpeed: parsed.playSpeed === 'normal' || parsed.playSpeed === 'fast' ? parsed.playSpeed : 'slow',
       bedtimeMinutes:
         parsed.bedtimeMinutes === 0 || parsed.bedtimeMinutes === 5 || parsed.bedtimeMinutes === 10 || parsed.bedtimeMinutes === 15
           ? parsed.bedtimeMinutes
