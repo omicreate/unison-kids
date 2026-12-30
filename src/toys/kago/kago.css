@@ -1,0 +1,224 @@
+.kago-screen {
+  background:
+    radial-gradient(circle at 80% 18%, rgba(250, 216, 96, 0.18), transparent 45%),
+    var(--chalk);
+}
+
+.kago-stage-seg {
+  display: inline-flex;
+  background: var(--paper);
+  border: 2px solid var(--wood-light);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 3px;
+}
+
+.kago-stage-seg button {
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.kago-stage-seg button.is-on {
+  background: var(--sage-deep);
+  color: #ffffff;
+}
+
+.ten-frame {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  background: var(--wood-light);
+  border: 3px solid var(--wood);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: inset 0 2px 6px rgba(140, 109, 78, 0.22);
+  flex: none;
+}
+
+.tf-cell {
+  height: 32px;
+  border-radius: 11px;
+  background: rgba(255, 253, 248, 0.68);
+  border: 2px dashed rgba(140, 109, 78, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tf-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.2px solid #8c6d4e;
+  box-shadow: 0 2px 0 rgba(140, 109, 78, 0.25);
+  animation: dotPop 280ms var(--ease-puni);
+}
+
+@keyframes dotPop {
+  0% { transform: scale(0.3); }
+  100% { transform: scale(1); }
+}
+
+.kago-court {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  border-radius: var(--radius-xl);
+  padding: 14px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.kago-msg {
+  margin: 0;
+  z-index: 4;
+  background: var(--chalk-soft);
+  border: 2px solid var(--wood-light);
+  border-radius: var(--radius-pill);
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: center;
+}
+
+.kago-balls-layer {
+  position: relative;
+  flex: 1;
+  width: 100%;
+}
+
+.kago-active-ball {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+  z-index: 6;
+  transition: transform 140ms var(--ease-puni), left 240ms var(--ease-puni), top 240ms var(--ease-puni);
+  animation: gentleBob 2.4s ease-in-out infinite;
+}
+
+.kago-active-ball.is-dragging {
+  animation: none;
+  transition: none;
+  z-index: 12;
+  transform: translate(-50%, -56%) scale(1.1);
+  filter: drop-shadow(0 12px 14px rgba(46, 42, 39, 0.25));
+}
+
+.kago-active-ball.is-selected {
+  z-index: 8;
+  filter: drop-shadow(0 0 12px rgba(250, 216, 96, 0.95));
+}
+
+.kago-active-ball:nth-child(2) { animation-delay: 0.4s; }
+.kago-active-ball:nth-child(3) { animation-delay: 0.8s; }
+
+@keyframes gentleBob {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -6px; }
+}
+
+.kago-active-ball.is-wiggle {
+  animation: shakeX 320ms ease-in-out;
+}
+
+.kago-ball-chip {
+  margin-top: -10px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid var(--wood-light);
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.kago-fly {
+  position: absolute;
+  left: var(--fx);
+  top: var(--fy);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 9;
+  animation: kagoMove 260ms linear forwards;
+}
+
+.kago-fly-inner {
+  animation: kagoPopArc 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kagoMove {
+  0% { left: var(--fx); top: var(--fy); }
+  100% { left: var(--tx); top: var(--ty); }
+}
+
+@keyframes kagoPopArc {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-48px) scale(1.16); }
+  100% { transform: translateY(0) scale(0.46); }
+}
+
+.kago-baskets {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  z-index: 5;
+}
+
+.kago-baskets.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.kago-baskets.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+.kago-basket-btn {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(255, 253, 248, 0.72);
+  border: 2.5px solid rgba(234, 219, 200, 0.95);
+  border-radius: 22px;
+  padding: 8px 4px 4px;
+  box-shadow: 0 5px 0 rgba(140, 109, 78, 0.25);
+  transition: transform 120ms var(--ease-puni);
+}
+
+.kago-baskets.cols-3 .kago-basket-btn svg {
+  width: 96px;
+  height: 88px;
+}
+
+.kago-basket-btn:active {
+  transform: translateY(3px);
+}
+
+.kago-basket-btn.is-hint {
+  border-color: #fad860;
+  box-shadow: 0 0 0 5px rgba(250, 216, 96, 0.48), 0 5px 0 rgba(140, 109, 78, 0.25);
+}
+
+.kago-done-card {
+  width: 100%;
+  height: 100%;
+  background: var(--chalk-soft);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.kago-done-card h2 { margin: 0; font-size: 21px; }
+.kago-done-card p { margin: 0 0 4px; font-size: 13px; color: var(--ink-soft); }
+.kago-stars { display: flex; align-items: center; gap: 6px; }

@@ -1,0 +1,143 @@
+.parents-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.par-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.par-top h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.par-close {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.par-lead {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  padding: 10px 12px;
+  border-radius: 14px;
+  line-height: 1.5;
+}
+
+.par-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.par-block h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--wood-dark);
+}
+
+.par-seg {
+  display: flex;
+  gap: 6px;
+}
+
+.par-seg button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 2px solid var(--wood-light);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+
+.par-seg button.is-on {
+  background: var(--sage-deep);
+  border-color: #487358;
+  color: #ffffff;
+}
+
+.par-preview-btn {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.par-empty,
+.par-small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.par-milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.par-milestones li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  background: var(--paper);
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.par-milestones b {
+  color: var(--sage-deep);
+  white-space: nowrap;
+}
+
+.par-danger {
+  border-top: 2px dashed var(--wood-light);
+  padding-top: 10px;
+}
+
+.par-reset-btn {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b45349;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fdf1ef;
+}
+
+.par-reset-btn.is-confirm {
+  background: #b45349;
+  color: #ffffff;
+}
+
+.par-confirm-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #b45349;
+}
+
+.par-cancel-btn {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--wood-light);
+}
