@@ -279,4 +279,34 @@ describe('UNISON KIDS 安全・品質ガバナンス', () => {
     expect(OTODAMA_SPEED_CONFIG.slow.moveMul).toBeLessThan(OTODAMA_SPEED_CONFIG.normal.moveMul)
     expect(OTODAMA_SPEED_CONFIG.normal.moveMul).toBeLessThan(OTODAMA_SPEED_CONFIG.fast.moveMul)
   })
+
+  it('ホーム画面アイコン全種・manifest(any/maskable)・生成スクリプト衛生を担保している', () => {
+    const publicDir = path.join(ROOT, 'public')
+    const iconFiles = [
+      'icon.svg',
+      'apple-touch-icon.png',
+      'icon-192.png',
+      'icon-512.png',
+      'icon-maskable-192.png',
+      'icon-maskable-512.png',
+      'ogp.png',
+    ]
+    for (const f of iconFiles) {
+      const full = path.join(publicDir, f)
+      expect(fs.existsSync(full), `missing icon: ${f}`).toBe(true)
+      expect(fs.statSync(full).size, `icon too small: ${f}`).toBeGreaterThan(500)
+    }
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'manifest.webmanifest'), 'utf8')) as {
+      icons: { purpose?: string; src: string }[]
+    }
+    expect(manifest.icons.some((i) => i.purpose === 'any')).toBe(true)
+    expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true)
+
+    const buildScript = fs.readFileSync(path.join(ROOT, 'scripts/build-icons.mjs'), 'utf8')
+    expect(buildScript).not.toContain('M17 20')
+    expect(buildScript).not.toContain('M63 20')
+    expect(buildScript).not.toContain('ゆるい縫い目')
+    expect(buildScript).not.toContain('/Users/')
+  })
 })

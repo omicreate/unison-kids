@@ -50,7 +50,12 @@ const shell = [
   ...assets,
 ]
 
-const version = createHash('sha256').update(shell.join('\n')).digest('hex').slice(0, 10)
+const hash = createHash('sha256').update(shell.join('\n'))
+for (const rel of ['index.html', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'icon-512.png', 'icon-maskable-512.png']) {
+  const u = new URL(rel, dist)
+  if (existsSync(u)) hash.update(readFileSync(u))
+}
+const version = hash.digest('hex').slice(0, 10)
 const swPath = new URL('sw.js', dist)
 const sw = readFileSync(swPath, 'utf8')
   .replaceAll('__VERSION__', version)

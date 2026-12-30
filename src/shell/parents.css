@@ -70,6 +70,47 @@
   font-size: 13px;
 }
 
+.par-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--wood-light);
+  border-radius: 16px;
+}
+
+.par-app-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex: none;
+  box-shadow: 0 4px 10px rgba(46, 42, 39, 0.16);
+}
+
+.par-icon-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.par-icon-copy b {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.par-icon-copy span {
+  font-size: 11px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.par-install-btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+
 .par-empty,
 .par-small {
   margin: 0;

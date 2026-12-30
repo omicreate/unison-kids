@@ -25,14 +25,44 @@ import { ParentGate } from './ui/ParentGate'
 
 type RouteView = 'shelf' | 'stamps' | ToyId
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 export function App() {
   const [progress, setProgress] = useState<KidsProgress>(loadProgress)
   const [view, setView] = useState<RouteView>('shelf')
   const [showGate, setShowGate] = useState(false)
   const [showParents, setShowParents] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
 
   const bedtime = useBedtimeTimer(progress.bedtimeMinutes)
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallPrompt(e as BeforeInstallPromptEvent)
+    }
+    const onInstalled = () => setInstallPrompt(null)
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const handleInstallPwa = useCallback(async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    try {
+      await installPrompt.userChoice
+    } finally {
+      setInstallPrompt(null)
+    }
+  }, [installPrompt])
 
   useEffect(() => {
     setAudioMode(progress.soundMode)
@@ -194,6 +224,8 @@ export function App() {
       {showParents && (
         <ParentsModal
           progress={progress}
+          canInstallPwa={Boolean(installPrompt)}
+          onInstallPwa={handleInstallPwa}
           onClose={() => setShowParents(false)}
           onChangeSound={(soundMode) => setProgress((p) => ({ ...p, soundMode }))}
           onChangeSpeed={handleChangeSpeed}

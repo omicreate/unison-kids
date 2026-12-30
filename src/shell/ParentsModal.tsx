@@ -6,6 +6,8 @@ import './parents.css'
 
 interface Props {
   progress: KidsProgress
+  canInstallPwa?: boolean
+  onInstallPwa?: () => void
   onClose: () => void
   onChangeSound: (mode: SoundMode) => void
   onChangeSpeed: (speed: PlaySpeed) => void
@@ -28,7 +30,7 @@ const BEDTIME_OPTS: { value: 0 | 5 | 10 | 15; label: string }[] = [
 ]
 
 /** おうちのかた向け設定＆成長きろく帳（ParentGate 通過後のみ表示・外部リンクなし） */
-export function ParentsModal({ progress, onClose, onChangeSound, onChangeSpeed, onChangeBedtime, onPreviewBedtime, onReset }: Props) {
+export function ParentsModal({ progress, canInstallPwa, onInstallPwa, onClose, onChangeSound, onChangeSpeed, onChangeBedtime, onPreviewBedtime, onReset }: Props) {
   const [confirmReset, setConfirmReset] = useState(false)
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="おうちのかたへ">
@@ -145,9 +147,28 @@ export function ParentsModal({ progress, onClose, onChangeSound, onChangeSpeed, 
 
         <section className="par-block">
           <h3>ホーム画面に ついかする</h3>
+          <div className="par-icon-row">
+            <img
+              src={`${import.meta.env.BASE_URL}apple-touch-icon.png?v=2`}
+              alt="UNISON KIDS アプリアイコン"
+              className="par-app-icon"
+              width={56}
+              height={56}
+            />
+            <div className="par-icon-copy">
+              <b>UNISON KIDS</b>
+              <span>ホーム画面のアイコン（オフラインでも遊べます）</span>
+            </div>
+          </div>
+          {canInstallPwa && onInstallPwa && (
+            <button type="button" className="btn-sage par-install-btn" onClick={onInstallPwa}>
+              ホーム画面に インストール
+            </button>
+          )}
           <p className="par-small">
-            <b>iPhone / iPad（Safari）</b>：下の「共有」→「ホーム画面に追加」<br />
-            <b>Android（Chrome）</b>：右上の「⋮」→「ホーム画面に追加」
+            <b>iPhone / iPad（Safari）</b>：画面下の「共有（四角から上矢印）」→「ホーム画面に追加」<br />
+            <b>Android（Chrome）</b>：右上の「⋮」→「アプリをインストール（ホーム画面に追加）」<br />
+            <b>LINE等で開いたとき</b>：右上メニュー →「ブラウザで開く」から追加できます
           </p>
         </section>
 
