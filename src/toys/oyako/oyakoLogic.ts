@@ -76,7 +76,7 @@ export function createOyakoState(mode: OyakoMode = 'solo', best = 0): OyakoState
 }
 
 export interface OyakoStepEvent {
-  type: 'bounce_hit' | 'five' | 'ten' | 'gentle_reset' | 'net_cross' | 'court_bounce' | 'star_hit'
+  type: 'bounce_hit' | 'five' | 'ten' | 'gentle_reset' | 'net_cross' | 'court_bounce' | 'star_hit' | 'star_fever'
   side?: 'top' | 'bottom'
   note?: number
   nice?: boolean
@@ -154,6 +154,9 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
   if (Math.hypot(s.ballX - s.star.x, s.ballY - s.star.y) <= 0.115) {
     events.push({ type: 'star_hit', note: s.star.note })
     s.stars += 1
+    if (s.stars > 0 && s.stars % 5 === 0) {
+      events.push({ type: 'star_fever', note: s.stars })
+    }
     s.star = {
       x: 0.24 + ((s.stars * 37) % 52) / 100,
       y: s.vy < 0 ? 0.42 : 0.58,

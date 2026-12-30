@@ -54,10 +54,10 @@ const PAD_TARGET_POS = [
 
 const COACH_ORIGIN = { x: 54, y: 11 }
 
-/** 3歳〜「まねっこ リズム」— 予備動作・ターン明暗・返球キャッチ・3コースメロディ・もういちど再生 */
+/** 3歳〜「おとまね ラリー」— 予備動作・ターン明暗・返球キャッチ・5コースメロディ・もういちど再生 */
 export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [mode, setMode] = useState<'mimic' | 'free'>('mimic')
-  const [state, setState] = useState(() => createManekkoState(0, 0))
+  const [state, setState] = useState(() => createManekkoState(0, 0, 1))
   const [replaySeed, setReplaySeed] = useState(0)
   const [litPad, setLitPad] = useState<number | null>(null)
   const [netWave, setNetWave] = useState(0)
@@ -182,9 +182,22 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setCoachGut(0)
     setMode(nextMode)
     if (nextMode === 'mimic') {
-      setState(createManekkoState(0, state.courseIndex))
+      setState(createManekkoState(0, state.courseIndex, state.seed + 1))
       setReplaySeed((s) => s + 1)
     }
+  }
+
+  const cycleCourse = () => {
+    unlockToyAudio()
+    clearTimers()
+    setLitPad(null)
+    setFlyBall(null)
+    setNetWave(0)
+    setCoachSwing(0)
+    setCoachGut(0)
+    setMode('mimic')
+    setState((prev) => createManekkoState(0, prev.courseIndex + 1, prev.seed + 1))
+    setReplaySeed((s) => s + 1)
   }
 
   const replayDemo = () => {
@@ -247,8 +260,15 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     } else if (res.event === 'all_clear') {
       playCelebrateChime()
       playVoice('manekkoDone')
+      state.sequence.forEach((pId, idx) => {
+        const tEncore = window.setTimeout(() => {
+          playMarimba(pId, 0.24)
+          playKalimba(pId, 0.16, 0.03)
+        }, 280 + idx * 140)
+        timersRef.current.push(tEncore)
+      })
       onUnlockStamp('manekko_clear')
-      onMilestone('manekko_clear', 'まねっこ リズム ラリーを クリアした日')
+      onMilestone('manekko_clear', 'おとまね ラリーを クリアした日')
     }
   }
 
@@ -271,7 +291,7 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         </span>
       </header>
 
-      <EdTechBadge text="コースと音階を聞いて覚える記憶・リズム返球" />
+      <EdTechBadge text="相手のコースと音階を覚えて返す 記憶ラリー" />
 
       <section className="manekko-stage omni-surface">
         {mode === 'free' || state.phase !== 'all_clear' ? (
@@ -306,6 +326,9 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                         もういちど
                       </button>
                     )}
+                    <button type="button" className="manekko-replay-btn is-course" onClick={cycleCourse}>
+                      うた：{courseLabel}
+                    </button>
                   </div>
                 )}
               </div>
@@ -370,9 +393,22 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
             <SoftBallSvg color="coral" mood="proud" size={112} />
             <h2>「{courseLabel}」クリア！</h2>
             <p className="kago-compare-q">おやこトーク：「どの おとが いちばん すきだった？」</p>
-            <button type="button" className="btn-sage" onClick={() => setState(createManekkoState(0, state.courseIndex + 1))}>
-              つぎの コースへ！
-            </button>
+            <div className="kago-done-actions">
+              <button
+                type="button"
+                className="btn-soft"
+                onClick={() => setState(createManekkoState(0, state.courseIndex, state.seed + 1))}
+              >
+                もういちど このうた
+              </button>
+              <button
+                type="button"
+                className="btn-sage"
+                onClick={() => setState(createManekkoState(0, state.courseIndex + 1, state.seed + 1))}
+              >
+                つぎの うたへ！
+              </button>
+            </div>
           </div>
         )}
       </section>

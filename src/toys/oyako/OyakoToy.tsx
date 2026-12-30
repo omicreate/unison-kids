@@ -27,11 +27,12 @@ interface Props {
   onMilestone: (id: string, title: string) => void
 }
 
-/** 3〜6さい×おやこ「ころころ ラリー」— 初期ひとりで即ラリー・スライドレール・トン→パーン！タイミング輪 */
+/** 3〜6さい×おやこ「ぽんぽん ラリー」— 初期ひとりで即ラリー・4色ボール進化・★5キラキラ・トン→パーン！タイミング輪 */
 export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [mode, setMode] = useState<OyakoMode>('solo')
   const [snap, setSnap] = useState<OyakoState>(() => createOyakoState('solo', 0))
   const [starPop, setStarPop] = useState(false)
+  const [starFever, setStarFever] = useState(false)
   const [touched, setTouched] = useState(false)
   const [trail, setTrail] = useState<{ x: number; y: number }[]>([])
   const stateRef = useRef<OyakoState>(createOyakoState('solo', 0))
@@ -61,6 +62,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       const clampedDt = Math.min(0.05, Math.max(0, dt))
       const lerp = Math.min(1, clampedDt * 18)
       const cur = stateRef.current
+      const prevBest = cur.best
       const movedState: OyakoState = {
         ...cur,
         bottomX: cur.bottomX + (bottomTargetRef.current - cur.bottomX) * lerp,
@@ -79,7 +81,15 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         if (ev.type === 'bounce_hit') {
           playSoftGutPang(ev.side === 'top' ? 1.06 : ev.nice ? 1.02 : 0.94, ev.nice ? 0.32 : 0.25, ev.nice)
           softBuzz(ev.nice ? 14 : 10)
-          pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, ev.nice ? 'パァーン♪' : 'パーン！', Boolean(ev.nice))
+          if (next.count === 3) {
+            pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, 'きいろに へんしん！', true)
+          } else if (next.count === 10) {
+            pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, 'あおぞらボール！', true)
+          } else if (next.count >= 3 && next.best > prevBest) {
+            pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, 'しんきろく！', true)
+          } else {
+            pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, ev.nice ? 'パァーン♪' : 'パーン！', Boolean(ev.nice))
+          }
           if (!hitOnceRef.current) {
             hitOnceRef.current = true
             onUnlockStamp('oyako_first')
@@ -89,6 +99,11 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           pop(next.ballX * 100, next.ballY * 100 - 4, 'キラリン♪', true)
           setStarPop(true)
           window.setTimeout(() => setStarPop(false), 320)
+        } else if (ev.type === 'star_fever') {
+          ;[0, 2, 4, 7].forEach((nIdx, i) => window.setTimeout(() => playMarimba(nIdx, 0.24), i * 65))
+          pop(50, 42, `★${ev.note ?? 5}こ キラキラ！`, true)
+          setStarFever(true)
+          window.setTimeout(() => setStarFever(false), 900)
         } else if (ev.type === 'court_bounce') {
           playCourtBounceTon(0.24)
           pop(next.ballX * 100, next.vy > 0 ? 70 : 30, 'トン！')
@@ -187,10 +202,10 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
             ひとりで
           </button>
         </div>
-        <span className="toy-pill-badge">★{snap.stars}</span>
+        <span className={`toy-pill-badge ${starFever ? 'is-star-fever' : ''}`}>★{snap.stars}</span>
       </header>
 
-      <EdTechBadge text="落下予測・1バウンド「トン→パーン！」のタイミング" />
+      <EdTechBadge text="落下予測・1バウンド「トン→パーン！」の空間ラリー" />
 
       <section
         className="oyako-court omni-surface"
@@ -199,7 +214,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         onPointerMove={moveCourt}
         onPointerUp={upCourt}
         onPointerCancel={upCourt}
-        aria-label="ころころ ラリー コート"
+        aria-label="ぽんぽん ラリー コート"
       >
         <div className="oyako-lines" aria-hidden="true">
           <div className="ol-top" />
@@ -344,7 +359,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           aria-hidden="true"
         >
           <SoftBallSvg
-            color={snap.count >= 5 ? 'yellow' : 'white'}
+            color={snap.count >= 10 ? 'sky' : snap.count >= 5 ? 'coral' : snap.count >= 3 ? 'yellow' : 'white'}
             mood={snap.celebrate === 'five' || snap.celebrate === 'ten' || snap.celebrate === 'nice' ? 'proud' : 'happy'}
             size={64}
           />

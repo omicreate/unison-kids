@@ -5,7 +5,7 @@ import { SCALE_NOTES } from '../audio/toyAudio'
 import { voiceKey } from '../audio/voiceKey'
 import { allVoiceLines } from '../audio/voiceLines'
 import { createKagoState, putBallInBasket, putInBasket } from '../toys/kago/kagoLogic'
-import { advanceRound, createManekkoState, RHYTHM_PADS, ROUND_SEQUENCES, startPlayPhase, tapRhythmPad } from '../toys/manekko/manekkoLogic'
+import { advanceRound, COURSE_SETS, createManekkoState, RHYTHM_PADS, ROUND_SEQUENCES, startPlayPhase, tapRhythmPad } from '../toys/manekko/manekkoLogic'
 import { createOtodamaBalls, pumpLowestAirBall, stepOtodama } from '../toys/otodama/otodamaPhysics'
 import { createOyakoState, stepOyako } from '../toys/oyako/oyakoLogic'
 import { isPalmEdgeTouch } from './balls'
@@ -224,12 +224,41 @@ describe('UNISON KIDS 安全・品質ガバナンス', () => {
 
     const k3 = createKagoState(3, 1)
     expect(k3.quotas.white + k3.quotas.yellow + k3.quotas.coral).toBe(10)
+    const winners = new Set<string>()
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const s = createKagoState(3, seed)
+      expect(s.quotas.white + s.quotas.yellow + s.quotas.coral).toBe(10)
+      const vals = [s.quotas.white, s.quotas.yellow, s.quotas.coral]
+      const maxVal = Math.max(...vals)
+      expect(vals.filter((v) => v === maxVal).length).toBe(1)
+      winners.add(s.colors[vals.indexOf(maxVal)])
+    }
+    expect(winners.size).toBe(3)
+
+    expect(COURSE_SETS.length).toBe(5)
+    expect(COURSE_SETS.map((c) => c.label)).toContain('ちょうちょ')
+    expect(COURSE_SETS.map((c) => c.label)).toContain('おまかせ')
+    for (const c of COURSE_SETS) {
+      for (const r of c.rounds) expect(r.length).toBeLessThanOrEqual(3)
+    }
+
+    const feverState = {
+      ...createOyakoState('solo', 0),
+      stars: 4,
+      star: { x: 0.5, y: 0.5, note: 4 },
+      ballX: 0.5,
+      ballY: 0.49,
+      vx: 0,
+      vy: 0.2,
+    }
+    const feverRes = stepOyako(feverState, 0.02)
+    expect(feverRes.events.some((e) => e.type === 'star_fever')).toBe(true)
 
     const parents = fs.readFileSync(path.join(ROOT, 'src/shell/ParentsModal.tsx'), 'utf8')
     expect(parents).toContain('4つのおもちゃで そだつ力')
     expect(parents).toContain('ぷにぷに おとだま')
     expect(parents).toContain('いろ・かず かごぽん！')
-    expect(parents).toContain('まねっこ リズム')
-    expect(parents).toContain('ころころ ラリー')
+    expect(parents).toContain('おとまね ラリー')
+    expect(parents).toContain('ぽんぽん ラリー')
   })
 })

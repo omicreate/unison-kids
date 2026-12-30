@@ -36,20 +36,22 @@ interface Ripple {
   color: string
 }
 
-type SongMode = 'free' | 'kirakira' | 'tulip'
+type SongMode = 'free' | 'kirakira' | 'tulip' | 'choucho'
 
 const SONGS: Record<Exclude<SongMode, 'free'>, readonly number[]> = {
   kirakira: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0],
   tulip: [0, 1, 2, 0, 1, 2, 4, 2, 1, 0, 1, 2, 1, 0],
+  choucho: [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4],
 }
 
 const SONG_LABELS: Record<SongMode, string> = {
   free: '♪ じゆう',
   kirakira: '♪ きらきら',
   tulip: '♪ チューリップ',
+  choucho: '♪ ちょうちょ',
 }
 
-const SONG_ORDER: SongMode[] = ['free', 'kirakira', 'tulip']
+const SONG_ORDER: SongMode[] = ['free', 'kirakira', 'tulip', 'choucho']
 const RING_SPOTS: [number, number][] = [
   [50, 38],
   [26, 56],
@@ -86,6 +88,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const songModeRef = useRef<SongMode>('free')
   const songStepRef = useRef(0)
   const ringIdxRef = useRef(0)
+  const ringHitsRef = useRef(0)
   const activeRafRef = useRef(true)
 
   songModeRef.current = songMode
@@ -127,6 +130,9 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     if (nextStep >= seq.length) {
       playCelebrateChime()
       pop(50, 32, 'かんそう！', true)
+      SCALE_NOTES.forEach((n, idx) => {
+        window.setTimeout(() => playMarimba(n.index, 0.2), idx * 55)
+      })
       ballsRef.current = ballsRef.current.map((b) => ({
         ...b,
         vy: -22,
@@ -205,10 +211,19 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       const [rx, ry] = RING_SPOTS[ringIdxRef.current % RING_SPOTS.length]
       const ringHit = res.balls.find((b) => (b.dragging || Math.hypot(b.vx, b.vy) > 5) && Math.hypot(b.x - rx, b.y - ry) < 13)
       if (ringHit) {
+        ringHitsRef.current += 1
         playMarimba(ringHit.note, 0.24)
         playKalimba(ringHit.note, 0.22, 0.05)
         addRipple(rx, ry, '#FAD860')
-        pop(rx, ry - 4, 'キラリン♪', true)
+        if (songModeRef.current === 'free' && ringHitsRef.current % 3 === 0) {
+          playMarimba(0, 0.2)
+          playMarimba(2, 0.18)
+          playMarimba(4, 0.2)
+          pop(50, 38, 'キラリン ハーモニー♪', true)
+          res.balls = res.balls.map((b) => ({ ...b, vy: -18, mood: 'proud', squishTimer: 0.36 }))
+        } else {
+          pop(rx, ry - 4, 'キラリン♪', true)
+        }
         const nextIdx = (ringIdxRef.current + 1) % RING_SPOTS.length
         ringIdxRef.current = nextIdx
         setRingIdx(nextIdx)
@@ -428,6 +443,11 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       </section>
 
       <section className="otodama-arena omni-surface" ref={arenaRef} aria-label="おとだま コート">
+        {guideNote != null && (
+          <div className="otodama-next-pill" aria-live="polite">
+            つぎ：<b>{SCALE_NOTES[guideNote].shortLabel}</b>
+          </div>
+        )}
         <div className="otodama-court-lines" aria-hidden="true">
           <div className="oc-service-top" />
           <div className="oc-service-bottom" />

@@ -26,30 +26,50 @@ export const ROUND_SEQUENCES: number[][] = [
   [0, 4, 7], // R4: ド → ソ → たかいド (3音)
 ]
 
+export function createOmakaseRounds(seed = 1): number[][] {
+  let s = (Math.abs(seed) * 1664525 + 1013904223) >>> 0
+  const pick = (pool: number[]) => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return pool[s % pool.length]
+  }
+  const consonant = [0, 2, 4, 5, 7]
+  return [
+    [pick([0, 2, 4])],
+    [pick(consonant), pick([0, 2, 4, 5])],
+    [pick([1, 2, 3, 4, 5]), pick([0, 2, 4, 7])],
+    [pick([0, 2, 4]), pick([2, 4, 5, 6]), pick([0, 4, 7])],
+  ]
+}
+
 export const COURSE_SETS: { id: string; label: string; rounds: number[][] }[] = [
   { id: 'domiso', label: 'ドミソ', rounds: ROUND_SEQUENCES },
   { id: 'kirakira', label: 'きらきら', rounds: [[0], [0, 4], [5, 4], [3, 2, 1]] },
   { id: 'tulip', label: 'チューリップ', rounds: [[0], [0, 1], [1, 2], [4, 2, 0]] },
+  { id: 'choucho', label: 'ちょうちょ', rounds: [[4], [4, 2], [3, 1], [0, 2, 4]] },
+  { id: 'omakase', label: 'おまかせ', rounds: createOmakaseRounds(1) },
 ]
 
 export interface ManekkoState {
   round: number
   totalRounds: number
   courseIndex: number
+  seed: number
   sequence: number[]
   cursor: number
   hintPadId: number | null
   phase: 'watch' | 'play' | 'round_clear' | 'all_clear'
 }
 
-export function createManekkoState(round = 0, courseIndex = 0): ManekkoState {
+export function createManekkoState(round = 0, courseIndex = 0, seed = 1): ManekkoState {
   const safeCourse = ((courseIndex % COURSE_SETS.length) + COURSE_SETS.length) % COURSE_SETS.length
-  const rounds = COURSE_SETS[safeCourse].rounds
+  const course = COURSE_SETS[safeCourse]
+  const rounds = course.id === 'omakase' ? createOmakaseRounds(seed) : course.rounds
   const safeRound = Math.max(0, Math.min(round, rounds.length - 1))
   return {
     round: safeRound,
     totalRounds: rounds.length,
     courseIndex: safeCourse,
+    seed,
     sequence: rounds[safeRound],
     cursor: 0,
     hintPadId: null,
@@ -90,6 +110,6 @@ export function tapRhythmPad(state: ManekkoState, padId: number): ManekkoTapResu
 }
 
 export function advanceRound(state: ManekkoState): ManekkoState {
-  if (state.round >= state.totalRounds - 1) return createManekkoState(0, state.courseIndex + 1)
-  return createManekkoState(state.round + 1, state.courseIndex)
+  if (state.round >= state.totalRounds - 1) return createManekkoState(0, state.courseIndex + 1, state.seed + 1)
+  return createManekkoState(state.round + 1, state.courseIndex, state.seed)
 }

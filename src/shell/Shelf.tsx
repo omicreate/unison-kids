@@ -1,7 +1,7 @@
 import { unlockToyAudio } from '../audio/toyAudio'
 import type { SoundMode } from '../audio/toyAudio'
 import { playVoice } from '../audio/voice'
-import type { ToyId } from '../core/storage'
+import type { StampId, ToyId } from '../core/storage'
 import { STAMP_DEFS } from '../core/storage'
 import { BookIcon, GearParentIcon, SoundModeIcon, UnisonKidsLogo } from '../ui/Icons'
 import { SoftBallSvg } from '../ui/SoftBallSvg'
@@ -9,7 +9,7 @@ import { SoftRacketSvg } from '../ui/SoftTennisArt'
 import './shelf.css'
 
 interface Props {
-  stampCount: number
+  unlockedStamps: StampId[]
   soundMode: SoundMode
   onOpenToy: (toy: ToyId) => void
   onOpenStamps: () => void
@@ -23,8 +23,25 @@ const SOUND_LABELS: Record<SoundMode, string> = {
   silent: 'おとオフ',
 }
 
+const TOY_STAMPS: Record<ToyId, StampId[]> = {
+  otodama: ['otodama_touch', 'otodama_pump'],
+  kago: ['kago_first', 'kago_five', 'kago_ten'],
+  manekko: ['manekko_r1', 'manekko_clear'],
+  oyako: ['oyako_first', 'oyako_five', 'oyako_ten'],
+}
+
+function StampDots({ ids, unlocked }: { ids: StampId[]; unlocked: StampId[] }) {
+  return (
+    <span className="toy-stamp-dots" aria-hidden="true">
+      {ids.map((id) => (
+        <span key={id} className={`toy-stamp-dot ${unlocked.includes(id) ? 'is-got' : ''}`} />
+      ))}
+    </span>
+  )
+}
+
 /** 1〜6さいのおもちゃ箱の棚（広告ゼロ・外部リンクゼロ・4つのミニジオラマで遊びが0.5秒で伝わる） */
-export function Shelf({ stampCount, soundMode, onOpenToy, onOpenStamps, onOpenParents, onCycleSound }: Props) {
+export function Shelf({ unlockedStamps, soundMode, onOpenToy, onOpenStamps, onOpenParents, onCycleSound }: Props) {
   return (
     <main className="toy-screen shelf-screen">
       <header className="shelf-header">
@@ -83,6 +100,7 @@ export function Shelf({ stampCount, soundMode, onOpenToy, onOpenStamps, onOpenPa
           </div>
           <strong className="toy-name">ぷにぷに おとだま</strong>
           <span className="toy-desc">おとの たかさ・はずむ ふしぎ</span>
+          <StampDots ids={TOY_STAMPS.otodama} unlocked={unlockedStamps} />
         </button>
 
         <button type="button" className="toy-card is-yellow" onClick={() => onOpenToy('kago')}>
@@ -108,37 +126,52 @@ export function Shelf({ stampCount, soundMode, onOpenToy, onOpenStamps, onOpenPa
             いろ・かず<br />かごぽん！
           </strong>
           <span className="toy-desc">いろわけ・5と10の かずあそび</span>
+          <StampDots ids={TOY_STAMPS.kago} unlocked={unlockedStamps} />
         </button>
 
         <button type="button" className="toy-card is-sky" onClick={() => onOpenToy('manekko')}>
-          <span className="toy-skill">耳と記憶</span>
+          <span className="toy-skill">音感・記憶</span>
           <span className="toy-age">3さい〜</span>
           <div className="toy-art diorama-manekko" aria-hidden="true">
-            <SoftRacketSvg frameColor="#84C7D0" frameStroke="#3C6B73" accentColor="#FAD860" angle={-22} size={66} />
+            <SoftRacketSvg frameColor="#84C7D0" frameStroke="#3C6B73" accentColor="#FAD860" angle={-22} size={56} />
             <div className="dio-manekko-ball">
-              <SoftBallSvg color="sky" mood="pop" size={46} />
+              <SoftBallSvg color="sky" mood="pop" size={38} />
             </div>
+            <svg width="44" height="36" viewBox="0 0 44 36" className="dio-manekko-pads">
+              <rect x="2" y="14" width="11" height="19" rx="3.5" fill="#FFFDF8" stroke="#8C6D4E" strokeWidth="1.8" />
+              <rect x="16" y="9" width="11" height="24" rx="3.5" fill="#FAD860" stroke="#8C6D4E" strokeWidth="1.8" />
+              <rect x="30" y="4" width="11" height="29" rx="3.5" fill="#F49B92" stroke="#8C6D4E" strokeWidth="1.8" />
+              <text x="7.5" y="27" textAnchor="middle" fontSize="6.5" fontWeight="900" fill="#4F3A24">ド</text>
+              <text x="21.5" y="24" textAnchor="middle" fontSize="6.5" fontWeight="900" fill="#4F3A24">ミ</text>
+              <text x="35.5" y="21" textAnchor="middle" fontSize="6.5" fontWeight="900" fill="#4F3A24">ソ</text>
+            </svg>
           </div>
-          <strong className="toy-name">まねっこ リズム</strong>
-          <span className="toy-desc">きいて おぼえる リズムまねっこ</span>
+          <strong className="toy-name">おとまね ラリー</strong>
+          <span className="toy-desc">おぼえて かえす ドレミあそび</span>
+          <StampDots ids={TOY_STAMPS.manekko} unlocked={unlockedStamps} />
         </button>
 
         <button type="button" className="toy-card is-coral" onClick={() => onOpenToy('oyako')}>
           <span className="toy-skill">空間・協応</span>
-          <span className="toy-age">おやこ</span>
+          <span className="toy-age">3さい〜</span>
           <div className="toy-art diorama-oyako" aria-hidden="true">
+            <svg width="112" height="68" viewBox="0 0 112 68" className="dio-oyako-arc">
+              <path d="M26 24 Q50 4 64 52 Q76 32 88 46" fill="none" stroke="#8C6D4E" strokeWidth="2.2" strokeDasharray="3.5 3" opacity="0.65" />
+              <ellipse cx="64" cy="54" rx="9" ry="4" fill="none" stroke="#DFA929" strokeWidth="2" opacity="0.85" />
+            </svg>
             <div className="dio-racket-top">
-              <SoftRacketSvg frameColor="#F49B92" frameStroke="#824A44" accentColor="#FAD860" angle={195} size={52} />
+              <SoftRacketSvg frameColor="#F49B92" frameStroke="#824A44" accentColor="#FAD860" angle={195} size={50} />
             </div>
             <div className="dio-rally-ball">
-              <SoftBallSvg color="coral" mood="happy" size={38} />
+              <SoftBallSvg color="coral" mood="happy" size={36} />
             </div>
             <div className="dio-racket-bot">
-              <SoftRacketSvg frameColor="#FAD860" frameStroke="#8E6C18" accentColor="#84C7D0" angle={18} size={52} />
+              <SoftRacketSvg frameColor="#FAD860" frameStroke="#8E6C18" accentColor="#84C7D0" angle={18} size={50} />
             </div>
           </div>
-          <strong className="toy-name">ころころ ラリー</strong>
-          <span className="toy-desc">トン・パーン！ おやこラリー</span>
+          <strong className="toy-name">ぽんぽん ラリー</strong>
+          <span className="toy-desc">トン・パーン！ 1バウンド</span>
+          <StampDots ids={TOY_STAMPS.oyako} unlocked={unlockedStamps} />
         </button>
       </section>
 
@@ -147,7 +180,7 @@ export function Shelf({ stampCount, soundMode, onOpenToy, onOpenStamps, onOpenPa
           <BookIcon size={24} />
           <span>スタンプ えほん</span>
           <b className="stamp-count">
-            {stampCount} / {STAMP_DEFS.length}
+            {unlockedStamps.length} / {STAMP_DEFS.length}
           </b>
         </button>
       </footer>

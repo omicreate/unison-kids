@@ -39,8 +39,8 @@ test('棚→4つのおもちゃ(歌ガイド・D&D・返球・ほしリング)�
   await expect(page.getByRole('button', { name: 'ももの かご' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // 3) まねっこ リズム（8音パッド＆じゆうに切替）
-  await page.getByRole('button', { name: /まねっこ リズム/ }).click()
+  // 3) おとまね ラリー（8音パッド＆じゆうに切替＆5うたコース）
+  await page.getByRole('button', { name: /おとまね ラリー/ }).click()
   await expect(page.getByText('1 / 4')).toBeVisible()
   await assertNoOverflow(page, 'manekko')
   await page.getByRole('button', { name: 'じゆうに' }).click()
@@ -48,8 +48,8 @@ test('棚→4つのおもちゃ(歌ガイド・D&D・返球・ほしリング)�
   await page.getByRole('button', { name: 'ドの パッド', exact: true }).click()
   await page.keyboard.press('Escape')
 
-  // 4) おやこで ころころ ラリー（ひとりモード・コーチ表示・ほしリング）
-  await page.getByRole('button', { name: /ころころ ラリー/ }).click()
+  // 4) ぽんぽん ラリー（ひとりモード・コーチ表示・ほしリング）
+  await page.getByRole('button', { name: /ぽんぽん ラリー/ }).click()
   await expect(page.getByRole('button', { name: 'おやこ 2にん' })).toBeVisible()
   await assertNoOverflow(page, 'oyako')
   await page.getByRole('button', { name: 'ひとりで' }).click()

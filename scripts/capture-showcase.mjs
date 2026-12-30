@@ -88,16 +88,16 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
 
-  // 5. まねっこ ネット越しコーチ実演
-  await page.getByRole('button', { name: /まねっこ リズム/ }).click()
+  // 5. おとまね ラリー ネット越しコーチ実演
+  await page.getByRole('button', { name: /おとまね ラリー/ }).click()
   await page.waitForTimeout(680)
-  await take('5. まねっこ（ネット越しラケット実演）')
+  await take('5. おとまねラリー（5コース記憶返球）')
   await page.waitForTimeout(700)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
 
-  // 6. おやこ ころころラリー（能動移動＋ドレミほしリング＋下部HUD）
-  await page.getByRole('button', { name: /ころころ ラリー/ }).click()
+  // 6. ぽんぽん ラリー（能動移動＋ドレミほしリング＋4色進化）
+  await page.getByRole('button', { name: /ぽんぽん ラリー/ }).click()
   await page.getByRole('button', { name: 'ひとりで' }).click()
   const courtBox = await page.locator('.oyako-court').boundingBox()
   if (courtBox) {
@@ -108,7 +108,7 @@ try {
     await page.mouse.up()
   }
   await page.waitForTimeout(250)
-  await take('6. おやこラリー（ほしリング・滑らか追従）')
+  await take('6. ぽんぽんラリー（ほしリング・4色進化）')
   await page.waitForTimeout(650)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)

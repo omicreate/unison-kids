@@ -270,3 +270,10 @@
   pointer-events: none;
   z-index: 6;
 }
+
+.toy-pill-badge.is-star-fever {
+  background: #fff3c0;
+  border-color: #dfa929;
+  transform: scale(1.14);
+  transition: transform 180ms var(--ease-puni), background 180ms;
+}

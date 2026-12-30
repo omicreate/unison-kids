@@ -56,13 +56,13 @@ export function ParentsModal({ progress, onClose, onChangeSound, onChangeBedtime
               <span>声かけ：「上の5マスが 埋まったね！ どっちの色が いちばん多いかな？」</span>
             </article>
             <article className="par-guide-item">
-              <b>3. まねっこ リズム（3さい〜｜耳の記憶とリズム感）</b>
-              <p>コーチが打ったコースと音階を覚えて打ち返すことで、聴覚と空間のワーキングメモリを育てます。迷っても3秒後に自動でヒントが光ります。</p>
+              <b>3. おとまね ラリー（3さい〜｜音感とワーキングメモリ）</b>
+              <p>コーチが打ったコースと音階を覚えて打ち返すことで、聴覚と空間のワーキングメモリや順番待ちの力を育てます。5つのうたコースから選べ、迷っても3秒後にヒントが光ります。</p>
               <span>声かけ：「よく聞いて、いっしょに ド・ミ・ソ って言いながら押してみよう！」</span>
             </article>
             <article className="par-guide-item">
-              <b>4. ころころ ラリー（3〜6さい｜空間予測と「トン→パーン！」）</b>
-              <p>落下地点へ先回りする空間予測と、ソフトテニス特有の「1バウンド（トン！）→ 打球（パーン！）」のタイミング合わせを体験できます。</p>
+              <b>4. ぽんぽん ラリー（3〜6さい｜空間予測と「トン→パーン！」）</b>
+              <p>落下地点へ先回りする空間予測と、ソフトテニス特有の「1バウンド（トン！）→ 打球（パーン！）」のタイミング合わせを体験できます。ひとりでコーチ対戦・おやこ2人モードを選べ、ラリーが続くとボールの色が変身します。</p>
               <span>声かけ：「地面で『トン！』って弾んだら『パーン！』だよ。声に合わせてみよう！」</span>
             </article>
           </div>
@@ -106,7 +106,7 @@ export function ParentsModal({ progress, onClose, onChangeSound, onChangeBedtime
         <section className="par-block">
           <h3>おやこ成長きろく帳</h3>
           <p className="par-small">
-            あそんだ回数：おとだま {progress.playCounts.otodama}回 ／ かごぽん {progress.playCounts.kago}回 ／ まねっこ {progress.playCounts.manekko}回 ／ ころころラリー {progress.playCounts.oyako}回
+            あそんだ回数：おとだま {progress.playCounts.otodama}回 ／ かごぽん {progress.playCounts.kago}回 ／ おとまね {progress.playCounts.manekko}回 ／ ぽんぽんラリー {progress.playCounts.oyako}回
           </p>
           {progress.milestones.length === 0 ? (
             <p className="par-empty">遊ぶと、はじめてできた日のきろくがここに残ります。</p>

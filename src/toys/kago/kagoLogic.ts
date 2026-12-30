@@ -45,8 +45,18 @@ function shuffleWithSeed<T>(arr: T[], seed: number): T[] {
   return out
 }
 
+const OTSUKAI_RECIPES: Record<BasketColor, number>[] = [
+  { white: 5, yellow: 3, coral: 2 },
+  { white: 2, yellow: 5, coral: 3 },
+  { white: 3, yellow: 2, coral: 5 },
+  { white: 5, yellow: 4, coral: 1 },
+  { white: 1, yellow: 5, coral: 4 },
+  { white: 4, yellow: 1, coral: 5 },
+]
+
 export function createKagoState(stage: KagoStage = 1, seed = 1): KagoState {
   const colors: BasketColor[] = stage === 1 ? ['white', 'yellow'] : ['white', 'yellow', 'coral']
+  const recipeIdx = ((seed % OTSUKAI_RECIPES.length) + OTSUKAI_RECIPES.length) % OTSUKAI_RECIPES.length
   const quotas: Record<BasketColor, number> =
     stage === 1
       ? seed % 2 === 0
@@ -58,7 +68,7 @@ export function createKagoState(stage: KagoStage = 1, seed = 1): KagoState {
           : seed % 3 === 1
             ? { white: 5, yellow: 3, coral: 2 }
             : { white: 2, yellow: 3, coral: 5 }
-        : { white: 4, yellow: 3, coral: 3 }
+        : OTSUKAI_RECIPES[recipeIdx]
 
   // 先頭は各色が必ず1球ずつ出るようにして、残りをシャッフル
   const pool: BasketColor[] = []

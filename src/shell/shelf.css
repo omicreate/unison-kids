@@ -178,18 +178,30 @@
 }
 
 .diorama-manekko {
-  gap: 0;
+  gap: 2px;
 }
 
 .dio-manekko-ball {
-  margin-left: -12px;
-  margin-top: 14px;
+  margin-left: -14px;
+  margin-top: 12px;
   animation: dioFloat 2.4s ease-in-out infinite;
+}
+
+.dio-manekko-pads {
+  flex: none;
+  margin-left: 2px;
 }
 
 .diorama-oyako {
   width: 112px;
   height: 68px;
+}
+
+.dio-oyako-arc {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .dio-racket-top {
@@ -208,6 +220,27 @@
   position: relative;
   z-index: 2;
   animation: dioFloat 2.2s ease-in-out infinite;
+}
+
+.toy-stamp-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.toy-stamp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.72);
+  border: 1.5px solid rgba(140, 109, 78, 0.38);
+}
+
+.toy-stamp-dot.is-got {
+  background: #fad860;
+  border-color: #9e7314;
+  box-shadow: 0 0 0 1.5px rgba(250, 216, 96, 0.45);
 }
 
 @keyframes dioFloat {

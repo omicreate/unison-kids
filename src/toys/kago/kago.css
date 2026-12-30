@@ -288,6 +288,23 @@
   align-items: center;
   gap: 4px;
   min-width: 72px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: transparent;
+  transition: transform 140ms var(--ease-puni), border-color 140ms, background 140ms;
+}
+.kago-tower:active {
+  transform: scale(0.95);
+}
+.kago-tower.is-most {
+  border-color: #dfa929;
+  background: rgba(255, 243, 192, 0.72);
+}
+.kago-done-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .kago-tower-stack {
   display: flex;

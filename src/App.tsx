@@ -95,7 +95,7 @@ export function App() {
     <div className="app-root">
       {view === 'shelf' && (
         <Shelf
-          stampCount={progress.stamps.length}
+          unlockedStamps={progress.stamps}
           soundMode={progress.soundMode}
           onOpenToy={openToy}
           onOpenStamps={() => {

@@ -232,6 +232,24 @@
   box-shadow: 0 0 0 4px rgba(250, 216, 96, 0.6), 0 6px 0 rgba(140, 109, 78, 0.28);
 }
 
+.otodama-next-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: rgba(255, 243, 192, 0.96);
+  border: 2px solid #dfa929;
+  border-radius: var(--radius-pill);
+  padding: 3px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 0 rgba(140, 109, 78, 0.18);
+}
+
 .otodama-target-ring {
   position: absolute;
   width: 44px;

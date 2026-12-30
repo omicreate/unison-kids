@@ -92,6 +92,12 @@
   white-space: nowrap;
 }
 
+.manekko-replay-btn.is-course {
+  background: #fff3c0;
+  border-color: #dfa929;
+  color: var(--ink);
+}
+
 .manekko-fly-ball {
   position: absolute;
   left: var(--fx);

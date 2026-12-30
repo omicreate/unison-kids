@@ -12,7 +12,7 @@ export const VOICE_PHRASES = {
   manekkoWatch: 'よく みて きいてね',
   manekkoTurn: 'こんどは きみの ばんだよ！',
   manekkoGood: 'ばっちり！ おなじ おとだね',
-  manekkoDone: 'リズム ラリー クリアしたね！',
+  manekkoDone: 'おとまね ラリー クリアしたね！',
   oyakoStart: 'いっしょに なんかい つづくかな？',
   oyakoFive: 'ごかい つづいたね。ハイタッチしよう！',
   oyakoTen: 'じゅっかい つづいたね。なかよしだね！',

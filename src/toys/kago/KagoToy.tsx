@@ -64,6 +64,8 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [drag, setDrag] = useState<DragBall | null>(null)
   const [hoverBasket, setHoverBasket] = useState<BasketColor | null>(null)
+  const [pickedWinner, setPickedWinner] = useState(false)
+  const [quizMsg, setQuizMsg] = useState('')
   const courtRef = useRef<HTMLElement | null>(null)
   const { pops, pop } = usePopBursts()
 
@@ -194,6 +196,20 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setDrag(null)
     setHoverBasket(null)
     setFlashMsg('')
+    setPickedWinner(false)
+    setQuizMsg('')
+  }
+
+  const pickTower = (color: BasketColor, count: number) => {
+    unlockToyAudio()
+    if (count === maxCount) {
+      playCelebrateChime()
+      setPickedWinner(true)
+      setQuizMsg(`せいかい！ ${BASKET_LABEL[color]}が いちばん たかいね！`)
+    } else {
+      playGentleHintTone()
+      setQuizMsg(`これは ${count}こだね！ いちばん たかい タワーを さわってみよう♪`)
+    }
   }
 
   const counts = state.colors.map((c) => ({ color: c, count: state.baskets[c].length }))
@@ -253,7 +269,7 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
             <p className="kago-msg" aria-live="polite">
               {flashMsg ||
                 (stage === 3
-                  ? 'しろ4・きいろ3・もも3 こを あつめよう！'
+                  ? `しろ${state.quotas.white}・きいろ${state.quotas.yellow}・もも${state.quotas.coral} こを あつめよう！`
                   : stage === 2
                     ? '3いろの かごへ はこぼう！'
                     : 'ボールを おなじ色の かごへ！')}
@@ -358,11 +374,19 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
               <StarIcon size={28} />
             </div>
             <h2>10こ ぜんぶ あつまったよ！</h2>
-            <p className="kago-compare-q">どの いろが いちばん おおかった？</p>
+            <p className="kago-compare-q" aria-live="polite">
+              {quizMsg || 'どの いろが いちばん おおい？ さわってみよう！'}
+            </p>
             <div className="kago-compare-towers" aria-label="いろごとの かずくらべ">
               {counts.map(({ color, count }) => (
-                <div key={color} className={`kago-tower ${count === maxCount ? 'is-most' : ''}`}>
-                  {count === maxCount && <span className="kago-crown-badge">いちばん！</span>}
+                <button
+                  key={color}
+                  type="button"
+                  className={`kago-tower ${pickedWinner && count === maxCount ? 'is-most' : ''}`}
+                  onClick={() => pickTower(color, count)}
+                  aria-label={`${BASKET_LABEL[color]}の タワー ${count}こ`}
+                >
+                  {pickedWinner && count === maxCount && <span className="kago-crown-badge">いちばん！</span>}
                   <div className="kago-tower-stack">
                     {Array.from({ length: count }).map((_, i) => (
                       <SoftBallSvg key={i} color={color} mood="proud" size={26} />
@@ -371,16 +395,21 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                   <strong className="kago-tower-num">
                     {BASKET_LABEL[color]} {count}こ
                   </strong>
-                </div>
+                </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="btn-sage"
-              onClick={() => switchStage(stage === 1 ? 2 : stage === 2 ? 3 : 1)}
-            >
-              {stage === 1 ? '3いろにも ちょうせん！' : stage === 2 ? 'おつかいにも ちょうせん！' : 'もう いっかい！'}
-            </button>
+            <div className="kago-done-actions">
+              <button type="button" className="btn-soft" onClick={() => switchStage(stage)}>
+                もう いっかい！
+              </button>
+              <button
+                type="button"
+                className="btn-sage"
+                onClick={() => switchStage(stage === 1 ? 2 : stage === 2 ? 3 : 1)}
+              >
+                {stage === 1 ? '3いろへ！' : stage === 2 ? 'おつかいへ！' : 'つぎの ステージ！'}
+              </button>
+            </div>
           </div>
         )}
       </section>
