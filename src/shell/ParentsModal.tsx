@@ -149,7 +149,7 @@ export function ParentsModal({ progress, canInstallPwa, onInstallPwa, onClose, o
           <h3>ホーム画面に ついかする</h3>
           <div className="par-icon-row">
             <img
-              src={`${import.meta.env.BASE_URL}apple-touch-icon.png?v=2`}
+              src={`${import.meta.env.BASE_URL}apple-touch-icon.png?v=3`}
               alt="UNISON KIDS アプリアイコン"
               className="par-app-icon"
               width={56}
