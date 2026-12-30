@@ -190,3 +190,82 @@
   25% { transform: translateX(-8px); }
   75% { transform: translateX(8px); }
 }
+
+/* 絵本風オノマトペ＆知育1行バッジ＆ゆびガイド */
+.ono-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.ono-pop {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #2e2a27;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #fffdf8;
+  text-shadow: 0 3px 0 rgba(140, 109, 78, 0.22);
+  animation: onoPop 540ms var(--ease-puni) forwards;
+}
+
+.ono-pop.is-accent {
+  font-size: 18px;
+  color: #b87d14;
+}
+
+@keyframes onoPop {
+  0% { opacity: 0; transform: translate(-50%, -40%) scale(0.55) rotate(var(--tilt, 0deg)); }
+  24% { opacity: 1; transform: translate(-50%, -70%) scale(1.12) rotate(var(--tilt, 0deg)); }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(0.96) rotate(var(--tilt, 0deg)); }
+}
+
+.edtech-pill {
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 248, 0.78);
+  border: 1.5px solid rgba(199, 169, 135, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.25;
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edtech-tag {
+  background: #e6f2ea;
+  color: #3f6f51;
+  border-radius: var(--radius-pill);
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 900;
+  flex: none;
+}
+
+.edtech-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finger-slide-x {
+  animation: fingerSlideX 1.6s ease-in-out infinite;
+}
+
+@keyframes fingerSlideX {
+  0%, 100% { transform: translate(-24px, 0); opacity: 0.9; }
+  50% { transform: translate(24px, 0); opacity: 1; }
+}

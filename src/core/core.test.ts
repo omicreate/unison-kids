@@ -213,4 +213,23 @@ describe('UNISON KIDS 安全・品質ガバナンス', () => {
     expect(ROUND_SEQUENCES[1].length).toBe(2)
     expect(Math.abs(createOyakoState('solo').vy)).toBeLessThanOrEqual(0.26)
   })
+
+  it('知育メカニズム検証：音高×大きさ勾配・かごぽん勝者保証とおつかい合計10・保護者向け知育解説完備', () => {
+    const balls = createOtodamaBalls()
+    expect(balls[0].radius).toBeGreaterThan(balls[7].radius)
+
+    const k1 = createKagoState(1, 1)
+    expect(k1.quotas.white + k1.quotas.yellow).toBe(10)
+    expect(k1.quotas.white).not.toBe(k1.quotas.yellow)
+
+    const k3 = createKagoState(3, 1)
+    expect(k3.quotas.white + k3.quotas.yellow + k3.quotas.coral).toBe(10)
+
+    const parents = fs.readFileSync(path.join(ROOT, 'src/shell/ParentsModal.tsx'), 'utf8')
+    expect(parents).toContain('4つのおもちゃで そだつ力')
+    expect(parents).toContain('ぷにぷに おとだま')
+    expect(parents).toContain('いろ・かず かごぽん！')
+    expect(parents).toContain('まねっこ リズム')
+    expect(parents).toContain('ころころ ラリー')
+  })
 })

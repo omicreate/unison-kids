@@ -168,6 +168,63 @@
   z-index: 2;
 }
 
+.oyako-timing-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #fad860;
+  box-shadow: 0 0 8px rgba(250, 216, 96, 0.65);
+  pointer-events: none;
+}
+
+.oyako-rail {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-top: 2px dashed rgba(255, 253, 248, 0.35);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.oyako-rail.is-top { top: 15%; }
+.oyako-rail.is-bottom { top: 85%; }
+
+.oyako-guide-bottom,
+.oyako-guide-top {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 8;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fffdf8;
+  text-shadow: 0 2px 4px rgba(46, 42, 39, 0.45);
+  white-space: nowrap;
+}
+
+.oyako-guide-bottom { top: 68%; }
+.oyako-guide-top { top: 23%; transform: translateX(-50%) rotate(180deg); }
+
+.oyako-trail-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
 .oyako-highfive {
   position: absolute;
   left: 50%;

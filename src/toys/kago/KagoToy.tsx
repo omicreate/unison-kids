@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { playBasketKoron, playCelebrateChime, playKalimba, playPuni, softBuzz, unlockToyAudio } from '../../audio/toyAudio'
+import {
+  playBasketKoron,
+  playCelebrateChime,
+  playGentleHintTone,
+  playKalimba,
+  playPuni,
+  softBuzz,
+  unlockToyAudio,
+} from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { BALL_PALETTES } from '../../core/balls'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { StarIcon } from '../../ui/Icons'
+import { EdTechBadge, FingerGuideSvg, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { RollingBasketSvg } from '../../ui/SoftTennisArt'
 import { createKagoState, KAGO_TOTAL, putBallInBasket } from './kagoLogic'
@@ -43,7 +52,7 @@ const BASKET_LABEL: Record<BasketColor, string> = {
   coral: 'もも',
 }
 
-/** 2歳〜「いろ・かず かごぽん！」— ドラッグ＆タップ選択・放物線投げ入れ・玉が溜まるキャスターカゴ・2ステージ */
+/** 2歳〜「いろ・かず かごぽん！」— 5＋5フレーム強調・おつかい指定数・色別せいくらべタワー */
 export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [stage, setStage] = useState<KagoStage>(1)
   const [seed, setSeed] = useState(1)
@@ -56,6 +65,7 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [drag, setDrag] = useState<DragBall | null>(null)
   const [hoverBasket, setHoverBasket] = useState<BasketColor | null>(null)
   const courtRef = useRef<HTMLElement | null>(null)
+  const { pops, pop } = usePopBursts()
 
   useEffect(() => {
     playVoice('kagoStart')
@@ -87,15 +97,15 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const toss = (chosenBasket: BasketColor, ball?: KagoBall, dropFrom?: { x: number; y: number }) => {
     unlockToyAudio()
     softBuzz(12)
-    const targetBall =
-      ball ?? (selectedId != null ? state.active.find((b) => b.id === selectedId) : undefined)
+    const targetBall = ball ?? (selectedId != null ? state.active.find((b) => b.id === selectedId) : undefined)
     const res = putBallInBasket(state, chosenBasket, targetBall?.id)
     if (res.event === 'noop' || !res.ball) return
 
     if (res.event === 'gentle_hint') {
-      playPuni(0.84, 0.16)
+      playGentleHintTone()
       setWiggleId(res.ball.id)
       setFlashMsg(`${BASKET_LABEL[res.ball.color]}の かごへ いれよう`)
+      pop(basketTargetX(res.ball.color), 70, 'こっちだよ♪')
       setState(res.next)
       setSelectedId(res.ball.id)
       window.setTimeout(() => setWiggleId(null), 360)
@@ -111,20 +121,21 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setJiggleBasket(chosenBasket)
 
     const count = res.next.collected.length
-    playPuni(0.95 + count * 0.03, 0.16)
+    playPuni(0.95 + count * 0.03, 0.14)
     window.setTimeout(() => {
       playBasketKoron(count)
+      pop(toX, 74, count === 5 ? '5こ ぴったり！' : 'コロン♪', count === 5 || count === 10)
       setFlying(null)
-    }, 260)
+    }, 250)
     window.setTimeout(() => setJiggleBasket(null), 460)
 
     setFlashMsg(`${count}こめ！`)
     if (count === 1) {
       onUnlockStamp('kago_first')
     } else if (res.event === 'five') {
-      playKalimba(4, 0.25, 0.08)
+      playKalimba(4, 0.24, 0.08)
       playVoice('kagoFive')
-      setFlashMsg('5こ ぴったり！')
+      setFlashMsg('5の まとまり！ あと 5こ')
       onUnlockStamp('kago_five')
       onMilestone('kago_five', 'かごぽんで 5こ そろえた日')
     } else if (res.event === 'done') {
@@ -167,10 +178,8 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setDrag(null)
     setHoverBasket(null)
     if (moved && p.y >= 56) {
-      const targetBasket = basketFromX(p.x)
-      toss(targetBasket, b, { x: p.x, y: p.y })
+      toss(basketFromX(p.x), b, { x: p.x, y: p.y })
     } else if (!moved && wasSelected) {
-      // 1〜2さい向け補助：同じボールを2回ぽんぽんタップしても対応カゴへ入る
       toss(b.color, b)
     }
   }
@@ -187,6 +196,10 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setFlashMsg('')
   }
 
+  const counts = state.colors.map((c) => ({ color: c, count: state.baskets[c].length }))
+  const maxCount = Math.max(...counts.map((x) => x.count))
+  const firstActive = state.active[0]
+
   return (
     <main className="toy-screen kago-screen">
       <header className="toy-header">
@@ -198,18 +211,26 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           <button type="button" className={stage === 2 ? 'is-on' : ''} onClick={() => switchStage(2)}>
             3いろ
           </button>
+          <button type="button" className={stage === 3 ? 'is-on' : ''} onClick={() => switchStage(3)}>
+            おつかい
+          </button>
         </div>
         <span className="toy-pill-badge">
           {state.collected.length} / {KAGO_TOTAL}
         </span>
       </header>
 
+      <EdTechBadge text="分類・「5のまとまり」・色別タワーで数くらべ" />
+
       {/* モンテッソーリ式 5＋5 木の10フレーム */}
-      <section className="ten-frame" aria-label={`いま ${state.collected.length} こ`}>
+      <section
+        className={`ten-frame ${state.collected.length >= 5 ? 'is-five-full' : ''}`}
+        aria-label={`いま ${state.collected.length} こ`}
+      >
         {Array.from({ length: KAGO_TOTAL }).map((_, i) => {
           const c = state.collected[i]
           return (
-            <div key={i} className="tf-cell">
+            <div key={i} className={`tf-cell ${i < 5 ? 'is-top-five' : ''}`}>
               {c && (
                 <span
                   className="tf-dot"
@@ -219,6 +240,8 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                   }}
                 />
               )}
+              {!c && i === 4 && <span className="tf-mark">5</span>}
+              {!c && i === 9 && <span className="tf-mark">10</span>}
             </div>
           )
         })}
@@ -228,10 +251,28 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         {!state.done ? (
           <>
             <p className="kago-msg" aria-live="polite">
-              {flashMsg || (stage === 2 ? '3いろの かごへ はこぼう！' : 'ボールを かごへ はこぼう！')}
+              {flashMsg ||
+                (stage === 3
+                  ? 'しろ4・きいろ3・もも3 こを あつめよう！'
+                  : stage === 2
+                    ? '3いろの かごへ はこぼう！'
+                    : 'ボールを おなじ色の かごへ！')}
             </p>
 
-            {/* 待機ボール最大3球（.kago-court 共通座標） */}
+            {/* 最初の1球を入れるまでのやさしいゆびガイド */}
+            {state.collected.length === 0 && !drag && firstActive && (
+              <div
+                className="kago-finger-guide"
+                style={{
+                  left: `${firstActive.slotX + 4}%`,
+                  top: `${firstActive.slotY + 12}%`,
+                }}
+              >
+                <FingerGuideSvg size={38} />
+              </div>
+            )}
+
+            {/* 待機ボール最大3球 */}
             {state.active.map((b) => {
               const isDragging = drag?.id === b.id
               const isSelected = selectedId === b.id
@@ -252,13 +293,14 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                   }}
                   aria-label={`${BASKET_LABEL[b.color]}の ボールを えらぶ`}
                 >
-                  <SoftBallSvg color={b.color} mood={isDragging || isSelected ? 'pop' : 'happy'} size={86} />
-                  <span className="kago-ball-chip">{BASKET_LABEL[b.color]}</span>
+                  <div className="kago-ball-bob">
+                    <SoftBallSvg color={b.color} mood={isDragging || isSelected ? 'pop' : 'happy'} size={84} />
+                    <span className="kago-ball-chip">{BASKET_LABEL[b.color]}</span>
+                  </div>
                 </button>
               )
             })}
 
-            {/* 放物線フライト演出（X/Y分離・不透明のままカゴの中へ） */}
             {flying && (
               <div
                 className="kago-fly"
@@ -271,15 +313,20 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                 aria-hidden="true"
               >
                 <div className="kago-fly-inner">
-                  <SoftBallSvg color={flying.color} mood="pop" size={62} />
+                  <SoftBallSvg color={flying.color} mood="pop" size={60} />
                 </div>
               </div>
             )}
 
-            {/* キャスター付き ボールカゴ（玉が本当に溜まる！） */}
+            <OnomatopoeiaLayer items={pops} />
+
+            {/* キャスター付き ボールカゴ（個数バッジ＆おつかい残数） */}
             <div className={`kago-baskets cols-${state.colors.length}`}>
               {state.colors.map((c) => {
                 const isHint = state.hintColor === c || hoverBasket === c
+                const got = state.baskets[c].length
+                const quota = state.quotas[c]
+                const remain = Math.max(0, quota - got)
                 return (
                   <button
                     key={c}
@@ -288,6 +335,9 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                     onClick={() => toss(c)}
                     aria-label={`${BASKET_LABEL[c]}の かご`}
                   >
+                    <span className={`kago-basket-count ${stage === 3 && remain === 0 ? 'is-full' : ''}`}>
+                      {stage === 3 ? (remain === 0 ? 'ぴったり！' : `あと ${remain}こ`) : `${got}こ`}
+                    </span>
                     <RollingBasketSvg
                       color={c}
                       label={BASKET_LABEL[c]}
@@ -303,18 +353,34 @@ export function KagoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         ) : (
           <div className="kago-done-card">
             <div className="kago-stars" aria-hidden="true">
-              <StarIcon size={34} />
-              <StarIcon size={44} />
-              <StarIcon size={34} />
+              <StarIcon size={28} />
+              <StarIcon size={36} />
+              <StarIcon size={28} />
             </div>
-            <RollingBasketSvg color="yellow" label="まんたん" balls={state.collected} />
             <h2>10こ ぜんぶ あつまったよ！</h2>
-            <p>おやこトーク：「どの いろが いちばん おおかった？」</p>
-            <div className="kago-done-btns">
-              <button type="button" className="btn-sage" onClick={() => switchStage(stage === 1 ? 2 : 1)}>
-                {stage === 1 ? '3いろにも ちょうせん！' : 'もう いっかい！'}
-              </button>
+            <p className="kago-compare-q">どの いろが いちばん おおかった？</p>
+            <div className="kago-compare-towers" aria-label="いろごとの かずくらべ">
+              {counts.map(({ color, count }) => (
+                <div key={color} className={`kago-tower ${count === maxCount ? 'is-most' : ''}`}>
+                  {count === maxCount && <span className="kago-crown-badge">いちばん！</span>}
+                  <div className="kago-tower-stack">
+                    {Array.from({ length: count }).map((_, i) => (
+                      <SoftBallSvg key={i} color={color} mood="proud" size={26} />
+                    ))}
+                  </div>
+                  <strong className="kago-tower-num">
+                    {BASKET_LABEL[color]} {count}こ
+                  </strong>
+                </div>
+              ))}
             </div>
+            <button
+              type="button"
+              className="btn-sage"
+              onClick={() => switchStage(stage === 1 ? 2 : stage === 2 ? 3 : 1)}
+            >
+              {stage === 1 ? '3いろにも ちょうせん！' : stage === 2 ? 'おつかいにも ちょうせん！' : 'もう いっかい！'}
+            </button>
           </div>
         )}
       </section>

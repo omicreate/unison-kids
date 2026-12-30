@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { playAirPumpShupo, playCelebrateChime, playMarimba, playPuni, SCALE_NOTES, softBuzz, unlockToyAudio } from '../../audio/toyAudio'
+import {
+  playAirPumpShupo,
+  playCelebrateChime,
+  playKalimba,
+  playMarimba,
+  playNetWhoosh,
+  playPeko,
+  playPuni,
+  SCALE_NOTES,
+  softBuzz,
+  unlockToyAudio,
+} from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { BALL_PALETTES, isPalmEdgeTouch } from '../../core/balls'
 import { HoldBackButton } from '../../ui/HoldBackButton'
-import { PumpSvg } from '../../ui/Icons'
+import { PumpSvg, StarIcon } from '../../ui/Icons'
+import { EdTechBadge, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { SpringNetSvg } from '../../ui/SoftTennisArt'
 import { createOtodamaBalls, pumpLowestAirBall, stepOtodama } from './otodamaPhysics'
@@ -38,8 +50,15 @@ const SONG_LABELS: Record<SongMode, string> = {
 }
 
 const SONG_ORDER: SongMode[] = ['free', 'kirakira', 'tulip']
+const RING_SPOTS: [number, number][] = [
+  [50, 38],
+  [26, 56],
+  [72, 46],
+  [44, 62],
+  [52, 24],
+]
 
-/** 1歳〜「ぷにぷに おとだま コート」— 60fps 掴んで弾く物理 × 8音なぞり木琴 × おうたガイド × 空気入れ */
+/** 1歳〜「ぷにぷに おとだま」— 音高×大きさ・空気圧の物理因果・ネット越えハーモニー・8音なぞり木琴 */
 export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [balls, setBalls] = useState<PhysicsBall[]>(() => createOtodamaBalls())
   const [netWave, setNetWave] = useState(0)
@@ -50,6 +69,8 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [activeNote, setActiveNote] = useState<number | null>(null)
   const [songMode, setSongMode] = useState<SongMode>('free')
   const [songStep, setSongStep] = useState(0)
+  const [ringIdx, setRingIdx] = useState(0)
+  const { pops, pop } = usePopBursts()
 
   const arenaRef = useRef<HTMLDivElement | null>(null)
   const xyloRef = useRef<HTMLElement | null>(null)
@@ -64,11 +85,16 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const noteTimerRef = useRef<number | null>(null)
   const songModeRef = useRef<SongMode>('free')
   const songStepRef = useRef(0)
+  const ringIdxRef = useRef(0)
+  const activeRafRef = useRef(true)
 
   songModeRef.current = songMode
   songStepRef.current = songStep
+  ringIdxRef.current = ringIdx
 
+  const hasFlatBall = balls.some((b) => b.air < 0.76)
   const guideNote = songMode === 'free' ? null : SONGS[songMode][songStep]
+  const [ringX, ringY] = RING_SPOTS[ringIdx % RING_SPOTS.length]
 
   useEffect(() => {
     playVoice('otodamaStart')
@@ -76,6 +102,14 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       if (noteTimerRef.current != null) window.clearTimeout(noteTimerRef.current)
     }
   }, [])
+
+  const addRipple = (x: number, y: number, color: string) => {
+    const id = ++rippleIdRef.current
+    setRipples((prev) => [...prev.slice(-6), { id, x, y, color }])
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id))
+    }, 520)
+  }
 
   const flashNote = (noteIndex: number) => {
     setActiveNote(noteIndex)
@@ -88,15 +122,18 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     if (mode === 'free') return
     const seq = SONGS[mode]
     if (seq[songStepRef.current] !== noteIndex) return
+    playKalimba(noteIndex, 0.14, 0.04)
     const nextStep = songStepRef.current + 1
     if (nextStep >= seq.length) {
       playCelebrateChime()
+      pop(50, 32, 'かんそう！', true)
       ballsRef.current = ballsRef.current.map((b) => ({
         ...b,
-        vy: -20,
+        vy: -22,
         mood: 'proud',
         squishTimer: 0.45,
       }))
+      activeRafRef.current = true
       setBalls(ballsRef.current)
       setSongStep(0)
       songStepRef.current = 0
@@ -111,11 +148,15 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     softBuzz(8)
     playMarimba(noteIndex, 0.3)
     flashNote(noteIndex)
+    activeRafRef.current = true
     const hit = ballsRef.current.find((b) => b.note === noteIndex)
     if (hit) {
       addRipple(hit.x, hit.y, BALL_PALETTES[hit.color].fill)
+      pop(hit.x, hit.y - 8, SCALE_NOTES[noteIndex].shortLabel)
       ballsRef.current = ballsRef.current.map((b) =>
-        b.note === noteIndex ? { ...b, vy: -18, mood: 'pop', squishTimer: 0.32 } : b,
+        b.note === noteIndex
+          ? { ...b, vy: b.air < 0.76 ? -5 : -20, mood: 'pop', squishTimer: 0.32 }
+          : b,
       )
       setBalls(ballsRef.current)
     }
@@ -136,15 +177,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     songStepRef.current = 0
   }
 
-  const addRipple = (x: number, y: number, color: string) => {
-    const id = ++rippleIdRef.current
-    setRipples((prev) => [...prev.slice(-8), { id, x, y, color }])
-    window.setTimeout(() => {
-      setRipples((prev) => prev.filter((r) => r.id !== id))
-    }, 560)
-  }
-
-  // 60fps 物理ループ
+  // 60fps 物理ループ（全停止時は setBalls をスキップして省電力）
   useEffect(() => {
     let raf = 0
     let last = performance.now()
@@ -156,23 +189,55 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       }
       const dt = (now - last) / 1000
       last = now
+      const moving =
+        activeRafRef.current ||
+        Math.abs(netWaveRef.current) > 0.005 ||
+        ballsRef.current.some((b) => b.dragging || b.squishTimer > 0 || Math.hypot(b.vx, b.vy) > 0.14)
+      if (!moving) {
+        raf = requestAnimationFrame(loop)
+        return
+      }
       const res = stepOtodama(ballsRef.current, dt)
       ballsRef.current = res.balls
       netWaveRef.current = (netWaveRef.current + res.netImpulse * 0.9) * Math.pow(0.03, Math.min(0.05, dt))
+
+      // 浮遊シャボンリング接触チェック
+      const [rx, ry] = RING_SPOTS[ringIdxRef.current % RING_SPOTS.length]
+      const ringHit = res.balls.find((b) => (b.dragging || Math.hypot(b.vx, b.vy) > 5) && Math.hypot(b.x - rx, b.y - ry) < 13)
+      if (ringHit) {
+        playMarimba(ringHit.note, 0.24)
+        playKalimba(ringHit.note, 0.22, 0.05)
+        addRipple(rx, ry, '#FAD860')
+        pop(rx, ry - 4, 'キラリン♪', true)
+        const nextIdx = (ringIdxRef.current + 1) % RING_SPOTS.length
+        ringIdxRef.current = nextIdx
+        setRingIdx(nextIdx)
+      }
+
       for (const ev of res.events) {
         if (ev.type === 'collide') {
           playMarimba(ev.noteA, 0.16)
           if (ev.noteB != null) playMarimba(ev.noteB, 0.14)
           addRipple(ev.x, ev.y, '#FFFDF8')
+          pop(ev.x, ev.y, 'こつん♪')
+        } else if (ev.type === 'net_cross') {
+          playNetWhoosh(0.14)
+          addRipple(ev.x, 50, '#FAD860')
+          pop(ev.x, 47, 'ふわっ♪')
         }
       }
+
+      const stillMoving =
+        Math.abs(netWaveRef.current) > 0.005 ||
+        res.balls.some((b) => b.dragging || b.squishTimer > 0 || Math.hypot(b.vx, b.vy) > 0.14)
+      activeRafRef.current = stillMoving
       setBalls(res.balls)
       setNetWave(netWaveRef.current)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [pop])
 
   const toPct = (clientX: number, clientY: number) => {
     const rect = arenaRef.current?.getBoundingClientRect()
@@ -191,8 +256,16 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     const target = ballsRef.current.find((b) => b.id === id)
     if (!target) return
 
-    playPuni(0.86 + target.air * 0.25 + target.note * 0.05, 0.2)
-    playMarimba(target.note, 0.28)
+    activeRafRef.current = true
+    const isFlat = target.air < 0.76
+    if (isFlat) {
+      playPeko(0.24)
+      pop(target.x, target.y - 8, 'ぺこっ…')
+    } else {
+      playPuni(0.88 + target.note * 0.05, 0.2)
+      playMarimba(target.note, 0.28)
+      pop(target.x, target.y - 8, 'ぽよん♪')
+    }
     flashNote(target.note)
     addRipple(target.x, target.y, BALL_PALETTES[target.color].fill)
 
@@ -227,6 +300,7 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const moveBall = (e: PointerEvent<HTMLButtonElement>) => {
     const d = dragMapRef.current.get(e.pointerId)
     if (!d) return
+    activeRafRef.current = true
     const pos = toPct(e.clientX, e.clientY)
     const now = performance.now()
     const dt = Math.max(0.012, (now - d.lastT) / 1000)
@@ -244,22 +318,24 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     const d = dragMapRef.current.get(e.pointerId)
     if (!d) return
     dragMapRef.current.delete(e.pointerId)
-    ballsRef.current = ballsRef.current.map((b) =>
-      b.id === d.ballId
-        ? {
-            ...b,
-            dragging: false,
-            vx: Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 28 : b.vx,
-            vy: Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 26 : b.vy,
-          }
-        : b,
-    )
+    activeRafRef.current = true
+    ballsRef.current = ballsRef.current.map((b) => {
+      if (b.id !== d.ballId) return b
+      const mult = b.air < 0.76 ? 0.35 : 1
+      return {
+        ...b,
+        dragging: false,
+        vx: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 28 : b.vx) * mult,
+        vy: (Math.hypot(b.vx, b.vy) < 4 ? (Math.random() - 0.5) * 26 : b.vy) * mult,
+      }
+    })
   }
 
   const pressPump = (e: PointerEvent) => {
     e.stopPropagation()
     unlockToyAudio()
     softBuzz(14)
+    activeRafRef.current = true
     setPumpPressed(true)
     pumpCountRef.current += 1
     const res = pumpLowestAirBall(ballsRef.current)
@@ -268,8 +344,9 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     if (target) {
       setPumpLineTo({ x: target.x, y: target.y })
       addRipple(target.x, target.y, '#FAD860')
+      pop(target.x, target.y - 8, res.fullBurst ? 'ぷっくり♪' : 'シュポッ！', res.fullBurst)
     }
-    playAirPumpShupo(pumpCountRef.current % 3)
+    playAirPumpShupo(res.newAir)
     if (res.fullBurst) {
       playCelebrateChime()
       playVoice('otodamaPump')
@@ -293,11 +370,14 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           aria-label={`おうたモード：${SONG_LABELS[songMode]}`}
         >
           {SONG_LABELS[songMode]}
+          {songMode !== 'free' && ` ${songStep + 1}/${SONGS[songMode].length}`}
         </button>
         <span className="toy-pill-badge" aria-label={`さわったかいすう ${touches}`}>
           {touches}
         </span>
       </header>
+
+      <EdTechBadge text="音の高低と大きさ・空気ではずみが変わる発見" />
 
       <section
         className="otodama-xylophone"
@@ -359,6 +439,11 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           <SpringNetSvg wave={netWave} />
         </div>
 
+        {/* 弾いて当てる浮遊シャボンリング */}
+        <span className="otodama-target-ring" style={{ left: `${ringX}%`, top: `${ringY}%` }} aria-hidden="true">
+          <StarIcon size={20} fill="#FAD860" stroke="#8C6D4E" />
+        </span>
+
         {/* 空気入れから赤ポチへ伸びるエアストリーム */}
         {pumpLineTo && (
           <svg className="pump-hose-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -384,15 +469,16 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
 
         {balls.map((b) => {
           const deflated = Math.max(0, Math.min(1, (1 - b.air) * 2.1))
+          const pitchSize = Math.round(78 - b.note * 3.2)
           return (
             <button
               key={b.id}
               type="button"
-              className={`otodama-ball ${b.squishTimer > 0 ? 'is-squish' : ''} ${guideNote === b.note ? 'is-guide' : ''}`}
+              className={`otodama-ball ${b.squishTimer > 0 ? 'is-squish' : ''} ${guideNote === b.note ? 'is-guide' : ''} ${b.air < 0.76 ? 'is-flat' : ''}`}
               style={{
                 left: `${b.x}%`,
                 top: `${b.y}%`,
-                transform: `translate(-50%, -50%) scale(${0.86 + b.air * 0.16})`,
+                transform: `translate(-50%, -50%) scale(${0.88 + b.air * 0.14})`,
               }}
               aria-label={`${b.label}の ボール`}
               onPointerDown={(e) => downBall(b.id, e)}
@@ -400,15 +486,17 @@ export function OtodamaToy({ onExit, onUnlockStamp, onMilestone }: Props) {
               onPointerUp={upBall}
               onPointerCancel={upBall}
             >
-              <SoftBallSvg color={b.color} mood={b.mood} size={72} deflated={deflated} />
-              <span className="otodama-note-pill">{b.air < 0.8 ? 'ぺこっ' : b.label}</span>
+              <SoftBallSvg color={b.color} mood={b.mood} size={pitchSize} deflated={deflated} />
+              <span className="otodama-note-pill">{b.air < 0.76 ? 'ぺこっ' : b.label}</span>
             </button>
           )
         })}
 
+        <OnomatopoeiaLayer items={pops} />
+
         <button
           type="button"
-          className={`otodama-pump-btn ${pumpPressed ? 'is-down' : ''}`}
+          className={`otodama-pump-btn ${pumpPressed ? 'is-down' : ''} ${hasFlatBall ? 'is-needed' : ''}`}
           onPointerDown={pressPump}
           aria-label="くうきいれ"
         >

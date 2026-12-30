@@ -226,3 +226,24 @@
 .otodama-pump-btn.is-down {
   transform: translateY(3px) scale(0.97);
 }
+
+.otodama-pump-btn.is-needed {
+  border-color: #dfa929;
+  box-shadow: 0 0 0 4px rgba(250, 216, 96, 0.6), 0 6px 0 rgba(140, 109, 78, 0.28);
+}
+
+.otodama-target-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px dashed #fff4da;
+  background: rgba(250, 216, 96, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+  animation: guidePulse 1.2s ease-in-out infinite;
+}

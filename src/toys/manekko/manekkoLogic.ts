@@ -20,27 +20,37 @@ export const RHYTHM_PADS: RhythmPad[] = [
 ]
 
 export const ROUND_SEQUENCES: number[][] = [
-  [0], // R1: ド (1音: しろ)
-  [0, 1], // R2: ド → レ (2音: となり同士 しろ→きいろ)
-  [2, 3], // R3: ミ → ファ (2音: となり同士 もも→そら)
-  [5, 6, 7], // R4: ラ → シ → たかいド (3音: となり同士でゴール もも→そら→しろ)
+  [0], // R1: ド (1音)
+  [0, 2], // R2: ド → ミ (2音)
+  [4, 2], // R3: ソ → ミ (2音)
+  [0, 4, 7], // R4: ド → ソ → たかいド (3音)
+]
+
+export const COURSE_SETS: { id: string; label: string; rounds: number[][] }[] = [
+  { id: 'domiso', label: 'ドミソ', rounds: ROUND_SEQUENCES },
+  { id: 'kirakira', label: 'きらきら', rounds: [[0], [0, 4], [5, 4], [3, 2, 1]] },
+  { id: 'tulip', label: 'チューリップ', rounds: [[0], [0, 1], [1, 2], [4, 2, 0]] },
 ]
 
 export interface ManekkoState {
   round: number
   totalRounds: number
+  courseIndex: number
   sequence: number[]
   cursor: number
   hintPadId: number | null
   phase: 'watch' | 'play' | 'round_clear' | 'all_clear'
 }
 
-export function createManekkoState(round = 0): ManekkoState {
-  const safeRound = Math.max(0, Math.min(round, ROUND_SEQUENCES.length - 1))
+export function createManekkoState(round = 0, courseIndex = 0): ManekkoState {
+  const safeCourse = ((courseIndex % COURSE_SETS.length) + COURSE_SETS.length) % COURSE_SETS.length
+  const rounds = COURSE_SETS[safeCourse].rounds
+  const safeRound = Math.max(0, Math.min(round, rounds.length - 1))
   return {
     round: safeRound,
-    totalRounds: ROUND_SEQUENCES.length,
-    sequence: ROUND_SEQUENCES[safeRound],
+    totalRounds: rounds.length,
+    courseIndex: safeCourse,
+    sequence: rounds[safeRound],
     cursor: 0,
     hintPadId: null,
     phase: 'watch',
@@ -80,6 +90,6 @@ export function tapRhythmPad(state: ManekkoState, padId: number): ManekkoTapResu
 }
 
 export function advanceRound(state: ManekkoState): ManekkoState {
-  if (state.round >= state.totalRounds - 1) return createManekkoState(0)
-  return createManekkoState(state.round + 1)
+  if (state.round >= state.totalRounds - 1) return createManekkoState(0, state.courseIndex + 1)
+  return createManekkoState(state.round + 1, state.courseIndex)
 }

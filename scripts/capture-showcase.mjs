@@ -113,21 +113,22 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
 
-  // 7. スタンプ絵本（12種専用イラスト印鑑・解除状態を見せる）
+  // 7. スタンプ絵本（12種専用イラスト印鑑）＋ おうちのかた知育ガイド
   await page.getByRole('button', { name: /スタンプ えほん/ }).click()
   await page.waitForTimeout(450)
   await take('7. 12種専用イラスト印鑑スタンプ絵本')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
 
-  // 8. おやすみ布団かけ
+  // 8. おうちのかた画面（4つのおもちゃで そだつ力）→ おやすみ布団かけ
   await page.getByRole('button', { name: 'おうちのかたへ' }).click()
   const eq = await page.locator('.gate-eq').innerText()
   const m = eq.match(/(\d+)\s*×\s*(\d+)/)
   await page.getByRole('button', { name: String(Number(m[1]) * Number(m[2])), exact: true }).click()
+  await page.waitForTimeout(400)
+  await take('8. おうちのかたへ（知育のしくみ解説）')
   await page.getByRole('button', { name: 'おやすみ おふとん画面を ためす' }).click()
   await page.waitForTimeout(450)
-  await take('8. おやすみタイマー（布団かけ）')
   await page.getByRole('button', { name: 'おふとんを かける' }).click()
   await page.waitForTimeout(800)
 

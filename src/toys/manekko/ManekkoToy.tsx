@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { playCelebrateChime, playMarimba, playSoftGutPang, softBuzz, unlockToyAudio } from '../../audio/toyAudio'
+import {
+  playCelebrateChime,
+  playGentleHintTone,
+  playKalimba,
+  playMarimba,
+  playSoftGutPang,
+  playTurnChime,
+  softBuzz,
+  unlockToyAudio,
+} from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { StarIcon } from '../../ui/Icons'
+import { EdTechBadge, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { SoftRacketSvg, SpringNetSvg } from '../../ui/SoftTennisArt'
-import { advanceRound, createManekkoState, RHYTHM_PADS, startPlayPhase, tapRhythmPad } from './manekkoLogic'
+import {
+  advanceRound,
+  COURSE_SETS,
+  createManekkoState,
+  RHYTHM_PADS,
+  startPlayPhase,
+  tapRhythmPad,
+} from './manekkoLogic'
 import './manekko.css'
 
 interface Props {
@@ -37,10 +54,10 @@ const PAD_TARGET_POS = [
 
 const COACH_ORIGIN = { x: 54, y: 11 }
 
-/** 3歳〜「まねっこ リズム ラリー」— 8音（ド〜たかいド）1フレーム音ハメ・返球ラリー・もういちど再生 */
+/** 3歳〜「まねっこ リズム」— 予備動作・ターン明暗・返球キャッチ・3コースメロディ・もういちど再生 */
 export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [mode, setMode] = useState<'mimic' | 'free'>('mimic')
-  const [state, setState] = useState(() => createManekkoState(0))
+  const [state, setState] = useState(() => createManekkoState(0, 0))
   const [replaySeed, setReplaySeed] = useState(0)
   const [litPad, setLitPad] = useState<number | null>(null)
   const [netWave, setNetWave] = useState(0)
@@ -49,6 +66,7 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const [flyBall, setFlyBall] = useState<FlyShot | null>(null)
   const timersRef = useRef<number[]>([])
   const shotSeqRef = useRef(0)
+  const { pops, pop } = usePopBursts()
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id))
@@ -61,37 +79,59 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     const pad = RHYTHM_PADS[padId]
     const pos = PAD_TARGET_POS[padId]
     const shotId = ++shotSeqRef.current
-    setCoachSwing(24)
-    setCoachGut(1)
-    setNetWave(0.85)
-    playSoftGutPang(0.95 + padId * 0.05, 0.22)
-    setFlyBall({ id: shotId, color: pad.color, fx: COACH_ORIGIN.x, fy: COACH_ORIGIN.y, tx: pos.x, ty: pos.y, durationMs: 320 })
-    const t0 = window.setTimeout(() => {
+    // 160ms の予備動作（バックスイングのタメ）→ インパクト発射
+    setCoachSwing(-16)
+    const tSwing = window.setTimeout(() => {
+      setCoachSwing(24)
+      setCoachGut(1)
+      setNetWave(0.85)
+      playSoftGutPang(0.95 + padId * 0.05, 0.22)
+      setFlyBall({
+        id: shotId,
+        color: pad.color,
+        fx: COACH_ORIGIN.x,
+        fy: COACH_ORIGIN.y,
+        tx: pos.x,
+        ty: pos.y,
+        durationMs: 320,
+      })
+    }, 160)
+    const tRest = window.setTimeout(() => {
       setCoachSwing(0)
       setCoachGut(0)
-    }, 180)
-    // ボール着弾と1フレーム同期で音＆発光
-    const t1 = window.setTimeout(() => {
+    }, 340)
+    const tLand = window.setTimeout(() => {
       setLitPad(padId)
       playMarimba(padId)
+      pop(pos.x, pos.y - 6, pad.label === 'たかいド' ? 'ド↑' : pad.label)
       setNetWave(0)
       setFlyBall((cur) => (cur?.id === shotId ? null : cur))
-    }, 315)
-    const t2 = window.setTimeout(() => {
+    }, 475)
+    const tOff = window.setTimeout(() => {
       setLitPad((cur) => (cur === padId ? null : cur))
-    }, 640)
-    timersRef.current.push(t0, t1, t2)
+    }, 800)
+    timersRef.current.push(tSwing, tRest, tLand, tOff)
   }
 
   const launchReturn = (padId: number) => {
     const pad = RHYTHM_PADS[padId]
     const pos = PAD_TARGET_POS[padId]
     const shotId = ++shotSeqRef.current
-    setFlyBall({ id: shotId, color: pad.color, fx: pos.x, fy: pos.y, tx: COACH_ORIGIN.x, ty: COACH_ORIGIN.y, durationMs: 300 })
+    setFlyBall({
+      id: shotId,
+      color: pad.color,
+      fx: pos.x,
+      fy: pos.y,
+      tx: COACH_ORIGIN.x,
+      ty: COACH_ORIGIN.y,
+      durationMs: 300,
+    })
     const tHit = window.setTimeout(() => {
+      playKalimba(padId, 0.16)
       setNetWave(-0.65)
       setCoachSwing(-14)
       setCoachGut(0.85)
+      pop(54, 15, 'ぽん♪')
       setFlyBall((cur) => (cur?.id === shotId ? null : cur))
     }, 295)
     const tRest = window.setTimeout(() => {
@@ -107,17 +147,19 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     clearTimers()
     playVoice('manekkoWatch')
     const startDelay = 540
-    const stepMs = 880
+    const stepMs = 1040
     state.sequence.forEach((padId, idx) => {
       const t = window.setTimeout(() => launchDemo(padId), startDelay + idx * stepMs)
       timersRef.current.push(t)
     })
     const tPlay = window.setTimeout(() => {
       setState((prev) => startPlayPhase(prev))
+      playTurnChime()
+      pop(50, 52, 'きみの ばん！', true)
       playVoice('manekkoTurn')
     }, startDelay + state.sequence.length * stepMs + 280)
     timersRef.current.push(tPlay)
-  }, [mode, state.phase, state.round, state.sequence, replaySeed])
+  }, [mode, state.phase, state.round, state.sequence, replaySeed, pop])
 
   // 3秒迷っていたら間違えなくても正解パッドをやさしく光らせる
   useEffect(() => {
@@ -140,7 +182,7 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     setCoachGut(0)
     setMode(nextMode)
     if (nextMode === 'mimic') {
-      setState(createManekkoState(0))
+      setState(createManekkoState(0, state.courseIndex))
       setReplaySeed((s) => s + 1)
     }
   }
@@ -157,23 +199,41 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const onTap = (padId: number) => {
     unlockToyAudio()
     softBuzz(10)
-    if (mode === 'mimic' && state.phase !== 'play') return
-
-    setLitPad(padId)
-    playSoftGutPang(0.95 + padId * 0.05, 0.18)
-    playMarimba(padId)
-    const tClear = window.setTimeout(() => {
-      setLitPad((cur) => (cur === padId ? null : cur))
-    }, 280)
-    timersRef.current.push(tClear)
+    const pad = RHYTHM_PADS[padId]
+    const pos = PAD_TARGET_POS[padId]
 
     if (mode === 'free') {
+      setLitPad(padId)
+      playSoftGutPang(0.95 + padId * 0.05, 0.2)
+      playMarimba(padId)
+      pop(pos.x, pos.y - 6, pad.label === 'たかいド' ? 'ド↑' : pad.label)
       launchReturn(padId)
+      const tClear = window.setTimeout(() => setLitPad((cur) => (cur === padId ? null : cur)), 280)
+      timersRef.current.push(tClear)
+      return
+    }
+
+    if (state.phase !== 'play') {
+      pop(50, 26, 'よくきいてね♪')
       return
     }
 
     const res = tapRhythmPad(state, padId)
     setState(res.next)
+
+    if (res.event === 'gentle_hint') {
+      playGentleHintTone(res.expectedPadId)
+      const expectedPos = res.expectedPadId != null ? PAD_TARGET_POS[res.expectedPadId] : pos
+      pop(expectedPos.x, expectedPos.y - 6, 'ここだよ♪')
+      return
+    }
+
+    setLitPad(padId)
+    playSoftGutPang(0.95 + padId * 0.05, 0.18)
+    playMarimba(padId)
+    pop(pos.x, pos.y - 6, 'パーン♪')
+    const tClear = window.setTimeout(() => setLitPad((cur) => (cur === padId ? null : cur)), 280)
+    timersRef.current.push(tClear)
 
     if (res.event === 'hit' || res.event === 'round_clear' || res.event === 'all_clear') {
       launchReturn(padId)
@@ -192,6 +252,8 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     }
   }
 
+  const courseLabel = COURSE_SETS[state.courseIndex]?.label ?? 'ドミソ'
+
   return (
     <main className="toy-screen manekko-screen">
       <header className="toy-header">
@@ -209,11 +271,12 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         </span>
       </header>
 
+      <EdTechBadge text="コースと音階を聞いて覚える記憶・リズム返球" />
+
       <section className="manekko-stage omni-surface">
         {mode === 'free' || state.phase !== 'all_clear' ? (
           <>
-            {/* 上コート：コーチのガット付きラケット＆おてほんメッセージ */}
-            <div className="manekko-top-court">
+            <div className={`manekko-top-court ${mode === 'mimic' && state.phase === 'watch' ? 'is-spotlight' : ''}`}>
               <div className="coach-racket-wrap" aria-hidden="true">
                 <SoftRacketSvg
                   frameColor="#84C7D0"
@@ -221,14 +284,14 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                   accentColor="#FAD860"
                   angle={198 + coachSwing}
                   gutFlex={coachGut}
-                  size={116}
+                  size={112}
                 />
               </div>
               <div className="manekko-top-info">
                 <p className="manekko-msg" aria-live="polite">
                   {mode === 'free' && 'すきな おとを ぽんぽん ならそう♪'}
-                  {mode === 'mimic' && state.phase === 'watch' && 'よく みて、きいてね'}
-                  {mode === 'mimic' && state.phase === 'play' && 'おなじ じゅんばんで ぽんっ！'}
+                  {mode === 'mimic' && state.phase === 'watch' && `おてほん(${courseLabel})：みてきいてね`}
+                  {mode === 'mimic' && state.phase === 'play' && 'きみの ばん！ おなじ おとを ぽんっ'}
                   {mode === 'mimic' && state.phase === 'round_clear' && 'ばっちり！ おぼえたね'}
                 </p>
                 {mode === 'mimic' && (
@@ -248,12 +311,10 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
               </div>
             </div>
 
-            {/* 揺れるネット */}
             <div className="manekko-net-wrap" aria-hidden="true">
               <SpringNetSvg wave={netWave} />
             </div>
 
-            {/* ネット越しバウンド飛行ボール（X/Y分離で滑らか放物線） */}
             {flyBall && (
               <div
                 key={flyBall.id}
@@ -268,13 +329,16 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                 aria-hidden="true"
               >
                 <div className="manekko-fly-arc">
-                  <SoftBallSvg color={flyBall.color} mood="pop" size={48} />
+                  <SoftBallSvg color={flyBall.color} mood="pop" size={46} />
                 </div>
               </div>
             )}
 
-            {/* 木琴マリンバ風の8音板ゾーン（ドレミファソラシド） */}
-            <div className="manekko-grid">
+            <OnomatopoeiaLayer items={pops} />
+
+            <div
+              className={`manekko-grid ${mode === 'mimic' && state.phase === 'watch' ? 'is-watching' : ''} ${mode === 'mimic' && state.phase === 'play' ? 'is-playing' : ''}`}
+            >
               {RHYTHM_PADS.map((pad) => {
                 const isLit = litPad === pad.id
                 const isHint = mode === 'mimic' && state.hintPadId === pad.id
@@ -289,7 +353,7 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
                     }}
                     aria-label={`${pad.label}の パッド`}
                   >
-                    <SoftBallSvg color={pad.color} mood={isLit ? 'pop' : 'happy'} size={54} />
+                    <SoftBallSvg color={pad.color} mood={isLit ? 'pop' : 'happy'} size={52} />
                     <span className="pad-note">{pad.label === 'たかいド' ? 'ド↑' : pad.label}</span>
                   </button>
                 )
@@ -303,11 +367,11 @@ export function ManekkoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
               <StarIcon size={44} />
               <StarIcon size={34} />
             </div>
-            <SoftBallSvg color="coral" mood="proud" size={118} />
-            <h2>リズム ラリー クリア！</h2>
-            <p>おやこトーク：「どの おとが いちばん すきだった？」</p>
-            <button type="button" className="btn-sage" onClick={() => setState(createManekkoState(0))}>
-              もう いっかい！
+            <SoftBallSvg color="coral" mood="proud" size={112} />
+            <h2>「{courseLabel}」クリア！</h2>
+            <p className="kago-compare-q">おやこトーク：「どの おとが いちばん すきだった？」</p>
+            <button type="button" className="btn-sage" onClick={() => setState(createManekkoState(0, state.courseIndex + 1))}>
+              つぎの コースへ！
             </button>
           </div>
         )}

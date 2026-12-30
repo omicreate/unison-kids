@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { playCelebrateChime, playMarimba, playPuni, playSoftGutPang, SCALE_NOTES, softBuzz, unlockToyAudio } from '../../audio/toyAudio'
+import {
+  playCelebrateChime,
+  playCourtBounceTon,
+  playMarimba,
+  playNetWhoosh,
+  playPuni,
+  playSoftGutPang,
+  SCALE_NOTES,
+  softBuzz,
+  unlockToyAudio,
+} from '../../audio/toyAudio'
 import { playVoice } from '../../audio/voice'
 import { HoldBackButton } from '../../ui/HoldBackButton'
 import { StarIcon } from '../../ui/Icons'
+import { EdTechBadge, FingerGuideSvg, OnomatopoeiaLayer, usePopBursts } from '../../ui/PlayAffordances'
 import { SoftBallSvg } from '../../ui/SoftBallSvg'
 import { SoftRacketSvg, SpringNetSvg } from '../../ui/SoftTennisArt'
 import { createOyakoState, stepOyako } from './oyakoLogic'
@@ -16,17 +27,20 @@ interface Props {
   onMilestone: (id: string, title: string) => void
 }
 
-/** 3〜6さい×おやこ「おやこで ころころ ラリー」— 2人同時マルチタッチ・ドレミほしリング・スイートスポット */
+/** 3〜6さい×おやこ「ころころ ラリー」— 初期ひとりで即ラリー・スライドレール・トン→パーン！タイミング輪 */
 export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
-  const [mode, setMode] = useState<OyakoMode>('coop')
-  const [snap, setSnap] = useState<OyakoState>(() => createOyakoState('coop', 0))
+  const [mode, setMode] = useState<OyakoMode>('solo')
+  const [snap, setSnap] = useState<OyakoState>(() => createOyakoState('solo', 0))
   const [starPop, setStarPop] = useState(false)
-  const stateRef = useRef<OyakoState>(createOyakoState('coop', 0))
+  const [touched, setTouched] = useState(false)
+  const [trail, setTrail] = useState<{ x: number; y: number }[]>([])
+  const stateRef = useRef<OyakoState>(createOyakoState('solo', 0))
   const courtRef = useRef<HTMLDivElement | null>(null)
   const hitOnceRef = useRef(false)
   const topTargetRef = useRef(0.5)
   const bottomTargetRef = useRef(0.5)
   const pointerSidesRef = useRef<Map<number, 'top' | 'bottom'>>(new Map())
+  const { pops, pop } = usePopBursts()
 
   useEffect(() => {
     playVoice('oyakoStart')
@@ -35,6 +49,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   useEffect(() => {
     let raf = 0
     let last = performance.now()
+    let frame = 0
     const loop = (now: number) => {
       if (document.hidden) {
         last = now
@@ -44,7 +59,6 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       const dt = (now - last) / 1000
       last = now
       const clampedDt = Math.min(0.05, Math.max(0, dt))
-      // スムーズなラケット追従（瞬間移動ゼロ）
       const lerp = Math.min(1, clampedDt * 18)
       const cur = stateRef.current
       const movedState: OyakoState = {
@@ -54,20 +68,34 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
       }
       const { next, events } = stepOyako(movedState, clampedDt)
       stateRef.current = next
+      frame += 1
+      if (next.count >= 3 && frame % 3 === 0) {
+        setTrail((prev) => [...prev.slice(-2), { x: next.ballX, y: next.ballY }])
+      } else if (next.count < 3 && frame % 6 === 0) {
+        setTrail([])
+      }
+
       for (const ev of events) {
         if (ev.type === 'bounce_hit') {
-          playSoftGutPang(ev.side === 'top' ? 1.06 : ev.nice ? 1.02 : 0.94, ev.nice ? 0.34 : 0.26)
+          playSoftGutPang(ev.side === 'top' ? 1.06 : ev.nice ? 1.02 : 0.94, ev.nice ? 0.32 : 0.25, ev.nice)
           softBuzz(ev.nice ? 14 : 10)
+          pop(next.ballX * 100, ev.side === 'top' ? 23 : 76, ev.nice ? 'パァーン♪' : 'パーン！', Boolean(ev.nice))
           if (!hitOnceRef.current) {
             hitOnceRef.current = true
             onUnlockStamp('oyako_first')
           }
         } else if (ev.type === 'star_hit') {
           playMarimba(ev.note ?? 0, 0.32)
+          pop(next.ballX * 100, next.ballY * 100 - 4, 'キラリン♪', true)
           setStarPop(true)
           window.setTimeout(() => setStarPop(false), 320)
         } else if (ev.type === 'court_bounce') {
-          playPuni(1.08, 0.14)
+          playCourtBounceTon(0.24)
+          pop(next.ballX * 100, next.vy > 0 ? 70 : 30, 'トン！')
+        } else if (ev.type === 'net_cross') {
+          playNetWhoosh(0.11)
+        } else if (ev.type === 'gentle_reset') {
+          playPuni(1.12, 0.14)
         } else if (ev.type === 'five') {
           playCelebrateChime()
           playVoice('oyakoFive')
@@ -85,11 +113,13 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [onMilestone, onUnlockStamp])
+  }, [onMilestone, onUnlockStamp, pop])
 
   const switchMode = (nextMode: OyakoMode) => {
     unlockToyAudio()
     setMode(nextMode)
+    setTouched(false)
+    setTrail([])
     topTargetRef.current = 0.5
     bottomTargetRef.current = 0.5
     pointerSidesRef.current.clear()
@@ -100,6 +130,7 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
 
   const downCourt = (e: PointerEvent<HTMLDivElement>) => {
     unlockToyAudio()
+    setTouched(true)
     const rect = courtRef.current?.getBoundingClientRect()
     if (!rect || rect.width === 0 || rect.height === 0) return
     const nx = Math.max(0.16, Math.min(0.84, (e.clientX - rect.left) / rect.width))
@@ -140,6 +171,9 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
   const aimTargetY = snap.vy > 0 ? 0.8 : 0.2
   const aimT = snap.vy !== 0 ? Math.max(0, (aimTargetY - snap.ballY) / snap.vy) : 0
   const aimX = Math.max(0.16, Math.min(0.84, snap.ballX + snap.vx * aimT))
+  const bottomTakeBack = snap.vy > 0 && snap.ballY > 0.55 ? -10 : 0
+  const topTakeBack = snap.vy < 0 && snap.ballY < 0.45 ? -10 : 0
+  const timingRatio = snap.bounceCue > 0 ? snap.bounceCue / 0.38 : 0
 
   return (
     <main className="toy-screen oyako-screen">
@@ -156,6 +190,8 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
         <span className="toy-pill-badge">★{snap.stars}</span>
       </header>
 
+      <EdTechBadge text="落下予測・1バウンド「トン→パーン！」のタイミング" />
+
       <section
         className="oyako-court omni-surface"
         ref={courtRef}
@@ -171,12 +207,28 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           <div className="ol-center" />
         </div>
 
-        {/* 揺れる白帯ネット */}
+        {/* 左右スライドレール */}
+        {mode === 'coop' && <div className="oyako-rail is-top" aria-hidden="true" />}
+        <div className="oyako-rail is-bottom" aria-hidden="true" />
+
+        {/* 初回ゆびガイド（触ったらすぐ消える） */}
+        {!touched && (
+          <div className="oyako-guide-bottom" aria-hidden="true">
+            <FingerGuideSvg size={36} className="finger-slide-x" />
+            <span>ここを さゆうに なぞろう</span>
+          </div>
+        )}
+        {!touched && mode === 'coop' && (
+          <div className="oyako-guide-top" aria-hidden="true">
+            <span>おうちの人：ここを左右になぞる</span>
+          </div>
+        )}
+
         <div className="oyako-net-wrap" aria-hidden="true">
           <SpringNetSvg wave={snap.netWave} />
         </div>
 
-        {/* ねらって通すと音階が鳴る「ドレミの ほしリング」 */}
+        {/* ドレミのほしリング */}
         <div
           className={`oyako-star-ring ${starPop ? 'is-pop' : ''}`}
           style={{ left: `${snap.star.x * 100}%`, top: `${snap.star.y * 100}%` }}
@@ -186,13 +238,20 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           <span>{starNote.shortLabel}</span>
         </div>
 
-        {/* ボールがくる場所をやわらかく教えるお迎えリング */}
+        {/* お迎えリング＋「トン→パーン！」収縮タイミング光輪 */}
         {showAim && (
           <span
             className="oyako-aim-mark"
             style={{ left: `${aimX * 100}%`, top: `${aimTargetY * 100}%` }}
             aria-hidden="true"
-          />
+          >
+            {timingRatio > 0 && (
+              <span
+                className="oyako-timing-ring"
+                style={{ transform: `translate(-50%, -50%) scale(${1 + timingRatio * 0.9})` }}
+              />
+            )}
+          </span>
         )}
 
         {/* 1バウンドのチョーク輪 */}
@@ -205,6 +264,20 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
               top: `${r.y * 100}%`,
               opacity: Math.max(0, 1 - r.age / 0.7),
               transform: `translate(-50%, -50%) scale(${0.6 + r.age * 2.1})`,
+            }}
+            aria-hidden="true"
+          />
+        ))}
+
+        {/* パステル残像トレイル（3ラリー以上） */}
+        {trail.map((pt, i) => (
+          <span
+            key={i}
+            className="oyako-trail-dot"
+            style={{
+              left: `${pt.x * 100}%`,
+              top: `${pt.y * 100}%`,
+              opacity: 0.22 + i * 0.14,
             }}
             aria-hidden="true"
           />
@@ -225,11 +298,12 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
             : snap.celebrate === 'ten'
               ? '10かい！ すごいね！'
               : snap.celebrate === 'nice'
-                ? 'ナイスショット！'
-                : `ラリー ${snap.count}かい ・ ★${snap.stars}`}
+                ? 'ナイス パーン！'
+                : snap.celebrate === 'miss'
+                  ? 'おしい！ もういっかい♪'
+                  : `ラリー ${snap.count}かい ・ ★${snap.stars}`}
         </div>
 
-        {/* お祝いハイタッチ */}
         {(snap.celebrate === 'five' || snap.celebrate === 'ten') && (
           <div className="oyako-highfive" aria-hidden="true">
             <StarIcon size={40} />
@@ -238,19 +312,17 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           </div>
         )}
 
-        {/* 上のラケット（おうちの人 / コーチ） */}
         <div className="oyako-racket is-top" style={{ left: `${snap.topX * 100}%` }} aria-hidden="true">
           <SoftRacketSvg
             frameColor="#F49B92"
             frameStroke="#824A44"
             accentColor="#FAD860"
-            angle={198 + snap.topSwing}
+            angle={198 + topTakeBack + snap.topSwing}
             gutFlex={snap.topGut}
             size={130}
           />
         </div>
 
-        {/* 接地影（放物線高さZに連動） */}
         <div
           className="oyako-ball-shadow"
           style={{
@@ -262,7 +334,6 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           aria-hidden="true"
         />
 
-        {/* ボール本体 */}
         <div
           className="oyako-ball"
           style={{
@@ -279,17 +350,18 @@ export function OyakoToy({ onExit, onUnlockStamp, onMilestone }: Props) {
           />
         </div>
 
-        {/* 下のラケット（こども） */}
         <div className="oyako-racket is-bottom" style={{ left: `${snap.bottomX * 100}%` }} aria-hidden="true">
           <SoftRacketSvg
             frameColor="#FAD860"
             frameStroke="#8E6C18"
             accentColor="#84C7D0"
-            angle={18 + snap.bottomSwing}
+            angle={18 + bottomTakeBack + snap.bottomSwing}
             gutFlex={snap.bottomGut}
             size={134}
           />
         </div>
+
+        <OnomatopoeiaLayer items={pops} />
       </section>
     </main>
   )

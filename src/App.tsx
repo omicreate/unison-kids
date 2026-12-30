@@ -52,7 +52,7 @@ export function App() {
       setProgress((prev) => {
         const res = unlockStamp(prev, id)
         if (res.added) {
-          playVoice('stampNew')
+          playVoice('stampNew', { queueIfBusy: true })
           showToast('あたらしい スタンプが ふえたよ！')
         }
         return res.next

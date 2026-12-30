@@ -127,8 +127,92 @@
   color: var(--wood-dark);
 }
 
+.shelf-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 14px;
+}
+
+.toy-skill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #e6f2ea;
+  border: 1.5px solid rgba(98, 147, 117, 0.35);
+  border-radius: var(--radius-pill);
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #3b6a4d;
+  white-space: nowrap;
+}
+
 .toy-art {
-  margin-top: 8px;
+  margin-top: 14px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.diorama-otodama {
+  gap: 6px;
+}
+
+.dio-prop {
+  animation: dioFloat 2.8s ease-in-out infinite;
+}
+
+.diorama-kago {
+  width: 96px;
+  height: 68px;
+}
+
+.dio-kago-ball {
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  animation: dioFloat 2.6s ease-in-out infinite;
+}
+
+.diorama-manekko {
+  gap: 0;
+}
+
+.dio-manekko-ball {
+  margin-left: -12px;
+  margin-top: 14px;
+  animation: dioFloat 2.4s ease-in-out infinite;
+}
+
+.diorama-oyako {
+  width: 112px;
+  height: 68px;
+}
+
+.dio-racket-top {
+  position: absolute;
+  left: 2px;
+  top: 4px;
+}
+
+.dio-racket-bot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+
+.dio-rally-ball {
+  position: relative;
+  z-index: 2;
+  animation: dioFloat 2.2s ease-in-out infinite;
+}
+
+@keyframes dioFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 .toy-name {
@@ -142,6 +226,7 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--ink-soft);
+  white-space: nowrap;
 }
 
 .shelf-footer {

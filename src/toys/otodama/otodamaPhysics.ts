@@ -1,4 +1,4 @@
-// ぷにぷに おとだま コート の60fps物理エンジン（掴む・弾く・衝突・ネット揺れ・空気圧）
+// ぷにぷに おとだま コート の60fps物理エンジン（音高×大きさ勾配・ぺこぺこ低反発・衝突・ネット揺れ）
 import type { BallColor, BallMood } from '../../core/balls'
 
 export interface PhysicsBall {
@@ -27,16 +27,21 @@ export interface OtodamaEvent {
   y: number
 }
 
+/** 音の高低（0=低ド 〜 7=高ド）と大きさの1対1対応（モンテッソーリ音感ベル構造） */
+export function radiusForNote(note: number): number {
+  return Number((11.4 - Math.max(0, Math.min(7, note)) * 0.34).toFixed(2))
+}
+
 export function createOtodamaBalls(): PhysicsBall[] {
   return [
-    { id: 1, color: 'white', label: 'ド', note: 0, x: 20, y: 20, vx: 5, vy: 4, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 2, color: 'yellow', label: 'レ', note: 1, x: 50, y: 18, vx: -4, vy: 5, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 3, color: 'coral', label: 'ミ', note: 2, x: 80, y: 22, vx: -5, vy: 4, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 4, color: 'sky', label: 'ファ', note: 3, x: 34, y: 37, vx: 4, vy: -4, radius: 10.2, air: 0.62, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 5, color: 'yellow', label: 'ソ', note: 4, x: 68, y: 38, vx: -4, vy: -3, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 6, color: 'coral', label: 'ラ', note: 5, x: 22, y: 64, vx: 5, vy: -4, radius: 10.2, air: 0.62, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 7, color: 'sky', label: 'シ', note: 6, x: 54, y: 64, vx: -3, vy: -4, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
-    { id: 8, color: 'white', label: 'たかいド', note: 7, x: 36, y: 80, vx: -3, vy: -3, radius: 10.2, air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 1, color: 'white', label: 'ド', note: 0, x: 18, y: 31, vx: 3.5, vy: -2.2, radius: radiusForNote(0), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 2, color: 'yellow', label: 'レ', note: 1, x: 39, y: 20, vx: -2.5, vy: 2.2, radius: radiusForNote(1), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 3, color: 'coral', label: 'ミ', note: 2, x: 61, y: 20, vx: 2.4, vy: 2.0, radius: radiusForNote(2), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 4, color: 'sky', label: 'ファ', note: 3, x: 82, y: 31, vx: -2.2, vy: -1.8, radius: radiusForNote(3), air: 0.62, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 5, color: 'yellow', label: 'ソ', note: 4, x: 20, y: 65, vx: 2.6, vy: -2.4, radius: radiusForNote(4), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 6, color: 'coral', label: 'ラ', note: 5, x: 40, y: 76, vx: -1.8, vy: -1.8, radius: radiusForNote(5), air: 0.62, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 7, color: 'sky', label: 'シ', note: 6, x: 60, y: 74, vx: 2.2, vy: -2.2, radius: radiusForNote(6), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
+    { id: 8, color: 'white', label: 'たかいド', note: 7, x: 78, y: 62, vx: -2.4, vy: -2.0, radius: radiusForNote(7), air: 1.0, mood: 'happy', squishTimer: 0, dragging: false },
   ]
 }
 
@@ -56,11 +61,12 @@ export function stepOtodama(
     }
     if (b.dragging) continue
 
+    const isFlat = b.air < 0.76
     const prevY = b.y
     b.x += b.vx * dt
     b.y += b.vy * dt
-    // 砂入り人工芝のやさしい減衰
-    const damp = Math.pow(0.55, dt)
+    // 空気の抜けた球はすぐ転がり止まる（因果律の明確な体感差）
+    const damp = Math.pow(isFlat ? 0.28 : 0.56, dt)
     b.vx *= damp
     b.vy *= damp
 
@@ -74,7 +80,7 @@ export function stepOtodama(
     const maxX = 88
     const minY = 12
     const maxY = 86
-    const bounce = 0.72 + b.air * 0.14
+    const bounce = isFlat ? 0.32 : 0.76 + b.air * 0.14
     if (b.x < minX) {
       b.x = minX
       b.vx = Math.abs(b.vx) * bounce
@@ -107,7 +113,7 @@ export function stepOtodama(
       const a = next[i]
       const b = next[j]
       const dx = b.x - a.x
-      const dy = (b.y - a.y) * 1.45 // 縦長コート比率補正
+      const dy = (b.y - a.y) * 1.45
       const dist = Math.hypot(dx, dy)
       const minDist = (a.radius + b.radius) * 0.92
       if (dist > 0.001 && dist < minDist) {
@@ -126,7 +132,8 @@ export function stepOtodama(
         const relVy = b.vy - a.vy
         const relNorm = relVx * nx + relVy * ny
         if (relNorm < 0) {
-          const impulse = -relNorm * 0.85
+          const avgBounce = a.air < 0.76 || b.air < 0.76 ? 0.55 : 0.85
+          const impulse = -relNorm * avgBounce
           if (!a.dragging) {
             a.vx -= nx * impulse
             a.vy -= ny * impulse
@@ -139,7 +146,6 @@ export function stepOtodama(
           b.mood = 'pop'
           a.squishTimer = 0.28
           b.squishTimer = 0.28
-          a.air = Math.max(0.58, a.air - 0.015)
           if (Math.abs(relNorm) > 7) {
             events.push({ type: 'collide', noteA: a.note, noteB: b.note, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
           }
@@ -152,25 +158,26 @@ export function stepOtodama(
 }
 
 /** くうきいれ：一番ぺこぺこなボールに空気を入れる */
-export function pumpLowestAirBall(balls: PhysicsBall[]): { balls: PhysicsBall[]; targetId: number; fullBurst: boolean } {
+export function pumpLowestAirBall(balls: PhysicsBall[]): { balls: PhysicsBall[]; targetId: number; fullBurst: boolean; newAir: number } {
   let lowest = balls[0]
   for (const b of balls) {
     if (b.air < lowest.air) lowest = b
   }
   const newAir = Math.min(1.16, lowest.air + 0.28)
   const fullBurst = newAir >= 1.12
+  const finalAir = fullBurst ? 1.0 : newAir
   const next = balls.map((b) =>
     b.id === lowest.id
       ? {
           ...b,
-          air: fullBurst ? 1.0 : newAir,
+          air: finalAir,
           mood: (fullBurst ? 'proud' : 'pop') as BallMood,
           squishTimer: 0.4,
-          vy: fullBurst ? -22 : -10,
+          vy: fullBurst ? -26 : -10,
         }
       : fullBurst
         ? { ...b, vy: b.vy - 8, mood: 'happy' as BallMood }
         : b,
   )
-  return { balls: next, targetId: lowest.id, fullBurst }
+  return { balls: next, targetId: lowest.id, fullBurst, newAir: finalAir }
 }

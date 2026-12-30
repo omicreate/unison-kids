@@ -40,9 +40,11 @@ export interface OyakoState {
   netWave: number
   bounceRings: BounceRing[]
   ringSeq: number
+  hitStop: number
+  bounceCue: number
 }
 
-export function createOyakoState(mode: OyakoMode = 'coop', best = 0): OyakoState {
+export function createOyakoState(mode: OyakoMode = 'solo', best = 0): OyakoState {
   return {
     mode,
     count: 0,
@@ -68,6 +70,8 @@ export function createOyakoState(mode: OyakoMode = 'coop', best = 0): OyakoState
     netWave: 0,
     bounceRings: [],
     ringSeq: 0,
+    hitStop: 0,
+    bounceCue: 0,
   }
 }
 
@@ -95,10 +99,17 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
   s.netWave *= Math.pow(0.04, dt)
   s.topBoost = Math.max(0, s.topBoost - dt)
   s.bottomBoost = Math.max(0, s.bottomBoost - dt)
+  s.bounceCue = Math.max(0, s.bounceCue - dt)
 
   if (s.celebrateTimer > 0) {
     s.celebrateTimer = Math.max(0, s.celebrateTimer - dt)
     if (s.celebrateTimer === 0) s.celebrate = null
+  }
+
+  // スイートスポット打球時の極短ヒットストップ（38msの食いつき快感）
+  if (s.hitStop > 0) {
+    s.hitStop = Math.max(0, s.hitStop - dt)
+    return { next: s, events }
   }
 
   if (s.mode === 'solo') {
@@ -134,6 +145,7 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
   // 1バウンドチョーク輪（ballZ=0 と同一地点 0.72 / 0.28 で発火）
   if ((prevY < 0.72 && s.ballY >= 0.72 && s.vy > 0) || (prevY > 0.28 && s.ballY <= 0.28 && s.vy < 0)) {
     s.ringSeq += 1
+    s.bounceCue = 0.38
     s.bounceRings = [...s.bounceRings, { id: s.ringSeq, x: s.ballX, y: s.vy > 0 ? 0.72 : 0.28, age: 0 }]
     events.push({ type: 'court_bounce' })
   }
@@ -185,6 +197,7 @@ export function stepOyako(state: OyakoState, dtSec: number): { next: OyakoState;
       } else if (nice) {
         s.celebrate = 'nice'
         s.celebrateTimer = 0.55
+        s.hitStop = 0.038
       }
       return { next: s, events }
     }

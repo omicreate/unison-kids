@@ -1,6 +1,6 @@
-// いろ・かず かごぽん！ の純粋ロジック（2ステージ：公認2色 / 3色、最大3球同時表示、キャスターカゴに本当に溜まる）
+// いろ・かず かごぽん！ の純粋ロジック（2いろ / 3いろ / おつかい指定数・数くらべ勝者保証・キャスターカゴ）
 export type BasketColor = 'white' | 'yellow' | 'coral'
-export type KagoStage = 1 | 2
+export type KagoStage = 1 | 2 | 3
 
 export interface KagoBall {
   id: number
@@ -14,6 +14,7 @@ export interface KagoState {
   stage: KagoStage
   colors: BasketColor[]
   total: number
+  quotas: Record<BasketColor, number>
   active: KagoBall[]
   waiting: KagoBall[]
   collected: BasketColor[]
@@ -30,23 +31,53 @@ const SLOTS: [number, number][] = [
   [76, 52],
 ]
 
-export function createKagoState(stage: KagoStage = 1, seed = 1): KagoState {
-  const colors: BasketColor[] = stage === 2 ? ['white', 'yellow', 'coral'] : ['white', 'yellow']
-  const all: KagoBall[] = []
-  let s = seed
+function shuffleWithSeed<T>(arr: T[], seed: number): T[] {
+  const out = [...arr]
+  let s = seed >>> 0
   const rand = () => {
     s = (s * 1664525 + 1013904223) >>> 0
     return s / 0xffffffff
   }
-  for (let i = 0; i < KAGO_TOTAL; i += 1) {
-    const color = i < colors.length ? colors[i] : colors[Math.floor(rand() * colors.length)]
-    const [slotX, slotY] = SLOTS[i % SLOTS.length]
-    all.push({ id: i + 1, color, slotX, slotY })
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
   }
+  return out
+}
+
+export function createKagoState(stage: KagoStage = 1, seed = 1): KagoState {
+  const colors: BasketColor[] = stage === 1 ? ['white', 'yellow'] : ['white', 'yellow', 'coral']
+  const quotas: Record<BasketColor, number> =
+    stage === 1
+      ? seed % 2 === 0
+        ? { white: 4, yellow: 6, coral: 0 }
+        : { white: 6, yellow: 4, coral: 0 }
+      : stage === 2
+        ? seed % 3 === 0
+          ? { white: 3, yellow: 5, coral: 2 }
+          : seed % 3 === 1
+            ? { white: 5, yellow: 3, coral: 2 }
+            : { white: 2, yellow: 3, coral: 5 }
+        : { white: 4, yellow: 3, coral: 3 }
+
+  // 先頭は各色が必ず1球ずつ出るようにして、残りをシャッフル
+  const pool: BasketColor[] = []
+  for (const c of colors) {
+    const remaining = Math.max(0, quotas[c] - 1)
+    for (let i = 0; i < remaining; i += 1) pool.push(c)
+  }
+  const orderedColors: BasketColor[] = [...colors, ...shuffleWithSeed(pool, seed)]
+
+  const all: KagoBall[] = orderedColors.map((color, i) => {
+    const [slotX, slotY] = SLOTS[i % SLOTS.length]
+    return { id: i + 1, color, slotX, slotY }
+  })
+
   return {
     stage,
     colors,
     total: KAGO_TOTAL,
+    quotas,
     active: all.slice(0, 3),
     waiting: all.slice(3),
     collected: [],
@@ -70,10 +101,14 @@ export interface KagoStepResult {
 /** 指定のボールID（または先頭球）をカゴへ入れる（エラーレス） */
 export function putBallInBasket(state: KagoState, chosenBasket: BasketColor, ballId?: number): KagoStepResult {
   if (state.done || state.active.length === 0) return { next: state, event: 'noop' }
-  const ball = ballId != null ? state.active.find((b) => b.id === ballId) : state.active.find((b) => b.color === chosenBasket) ?? state.active[0]
+  const ball =
+    ballId != null
+      ? state.active.find((b) => b.id === ballId)
+      : state.active.find((b) => b.color === chosenBasket) ?? state.active[0]
   if (!ball) return { next: state, event: 'noop' }
 
-  if (chosenBasket !== ball.color) {
+  const basketFull = state.stage === 3 && state.baskets[chosenBasket].length >= state.quotas[chosenBasket]
+  if (chosenBasket !== ball.color || basketFull) {
     return { next: { ...state, hintColor: ball.color }, event: 'gentle_hint', color: ball.color, ball }
   }
 
